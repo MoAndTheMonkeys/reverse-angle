@@ -1,0 +1,27 @@
+# This project's check: `python check.py`. How steps, bans and debt work: the top of check.py.
+
+[[step]]
+name = "native-windows"
+run = "python verify.py"
+os = ["windows"]
+
+[[step]]
+name = "native"
+run = "python3 verify.py"
+os = ["mac", "linux"]
+
+[[step]]
+name = "tests"
+run = "node --test tests/*.test.mjs"
+
+[[step]]
+name = "public"
+run = "python3 tools/check_public.py"
+os = ["mac", "linux"]
+
+[[ban]]
+name = "focused-test"
+pattern = '\b(it|test|describe)\.only\('
+files = ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx", "**/*.mjs"]
+why = "A focused test hides the rest of the suite. Remove .only."
+
