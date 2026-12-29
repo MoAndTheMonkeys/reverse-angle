@@ -287,6 +287,20 @@ import AVFoundation
         await ready(s.store,id)
         check(await tell(good,id)==nil,"a finished session waiting for delivery has no trouble to tell")
         let sealed=good.history.first{$0.id==id}!
+        let fate="It will be sent when delivery is on for study DEMO."
+        for (info,happened,next) in [(Screening.unmatched,"The closing eye check missed, so eye positions are hidden.","If you need eye positions, run another viewer. It can happen when the viewer changes position."),
+            (Screening.sparse,"The camera saw the eyes for less than 70% of the film, so eye positions are hidden.","Before the next guest, check the light, and that nothing covers the eyes."),
+            (Screening.unchecked,"The closing eye check did not run.","Ask the next guest to follow the last light. It takes 6 seconds."),
+            ("No closing check. Eye tracking unknown.","The closing eye check did not run.","Ask the next guest to follow the last light. It takes 6 seconds."),
+            (Screening.sidesOnly,"Eye tracking gives left and right only.","Nothing to do.")] {
+            var eyes=sealed
+            eyes.startAcross=0.05;eyes.info=info
+            let story=SessionStory(eyes,SessionFacts.read(s.store.layout(id).folder),s.desk.state(id))
+            check(story?.happened==happened && story?.next==next && story?.kept.hasSuffix(fate)==true,"the operator reads what happened to the eyes: \(story.map{[$0.happened,$0.kept,$0.next].joined(separator:" | ")} ?? "nothing")")
+        }
+        var passed=sealed
+        passed.startError=0.05;passed.endError=0.05;passed.info=""
+        check(SessionStory(passed,SessionFacts.read(s.store.layout(id).folder),s.desk.state(id))==nil,"a run whose eyes count needs no words")
         var turned=sealed
         turned.faceSeconds=sealed.duration*0.413
         expect("face rarely visible",SessionStory(turned,SessionFacts.read(s.store.layout(id).folder),s.desk.state(id)),"The guest’s face was visible for 41% of the film.","The whole film is kept. The studio leaves a guest out of the seconds without a clear face. It will be sent when delivery is on for study DEMO.","Before the next guest, check the light, and that the camera points at the face.")
