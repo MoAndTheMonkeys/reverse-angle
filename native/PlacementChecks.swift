@@ -71,6 +71,22 @@ import AVFoundation
         var seen=0.0
         let blink=copy(0.2){t in let gone=(5.0..<6.5).contains(t);if gone {seen=t};return gone ? nil:HeadPlace()}
         check(blink.p.done && seen>6 && blink.seconds<good.seconds+2.5,"a lost face pauses the circle and does not start it again: \(blink.seconds)")
+        for bad in [Double.nan,.infinity] {
+            var odd=Placement(.circle,neutral:HeadPlace())
+            odd.see(HeadPlace(turn:bad),at:0);odd.see(HeadPlace(nod:bad),at:0.1);odd.see(HeadPlace(),at:bad)
+            check(odd.viewer==nil && !odd.done && odd.gap==nil,"a number that is not a number never reaches the drawing")
+        }
+        var aside=Placement(.circle,neutral:HeadPlace())
+        for i in 0..<30 {aside.see(HeadPlace(x:0.4,turn:-15),at:Double(i)/30)}
+        check(aside.cue == .turnRight && aside.viewer!.x==0 && aside.viewer!.turn<aside.guide.turn,"a small shift to the side does not change which way is back")
+        var wander=Placement(.circle,neutral:HeadPlace()),t=0.0
+        while t<20 {wander.see(HeadPlace(x:wander.progress<1 ? 0.1:0.75,near:1.0,turn:wander.guide.turn,nod:wander.guide.nod),at:t);t+=1.0/30}
+        check(wander.progress==1 && !wander.done && wander.cue == .left && wander.viewer!.x>0.7,"the lights wait until the viewer is back in the seat: \(wander.cue)")
+        for _ in 0..<60 {wander.see(HeadPlace(x:0.1),at:t);t+=1.0/30}
+        check(wander.done,"and start when they are")
+        var jitter=Placement()
+        for i in 0..<30 {jitter.see(HeadPlace(),at:i%2==0 ? 90:90.2)}
+        check(jitter.progress<0.2,"a clock that jumps back does not fill the ring: \(jitter.progress)")
         let wrong=copy(0.2,limit:20){_ in HeadPlace(turn:14)}
         check(!wrong.p.done && wrong.p.progress==0,"a head that stays off never fills the ring")
     }
@@ -179,6 +195,16 @@ import AVFoundation
         run.warmup=run.now-Screening.circlingSeconds-1
         run.update()
         check(run.phase == .opening,"a viewer who cannot follow the circle still gets the lights")
+        run.place()
+        check(run.neutral==nil,"a new start forgets the seat of the last one")
+        let opened=run.warmup
+        for _ in 0..<4 {run.geometryChanged()}
+        check(run.phase == .placing && run.warmup>=opened,"a changed picture looks for the seat again")
+        run.placedBy=run.now-1
+        run.geometryChanged();run.update()
+        check(run.phase == .opening,"changing the picture again and again cannot hold the film back")
+        run.read(Reading(features:[.nan,0,0,0,0,0],depth:0.6,closed:false,mouth:0,brow:0,clock:run.now))
+        check(run.started==0 && run.calibration.groups[0].isEmpty,"a broken reading counts as a lost face")
         run.retried=true;run.place()
         for i in 0..<90 {run.read(eye(Point(x:0.5,y:0.5),HeadPlace(),run.now+Double(i)/30))}
         run.update()

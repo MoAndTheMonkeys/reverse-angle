@@ -30,6 +30,7 @@ struct Reading {
     var seat:HeadPlace?
     var head:HeadFrame?
     var lost:Lost?
+    var sound:Bool {(features+[depth,mouth,brow,clock]).allSatisfy(\.isFinite) && seat?.sound != false}
     static func lost(_ why:Lost,head:HeadFrame?=nil,clock:Double=ProcessInfo.processInfo.systemUptime)->Reading {
         Reading(features:[],depth:0,closed:false,mouth:0,brow:0,tracked:false,clock:clock,head:head,lost:why)
     }

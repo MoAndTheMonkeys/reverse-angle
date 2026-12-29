@@ -153,17 +153,26 @@ struct PlacementView:View {
     }
     private func heads(_ g:GraphicsContext,_ side:Double,_ u:Double){
         let mine=placement.viewer,goal=placement.guide,near=together
+        // Both heads turn green as they come together.
+        func draw(_ color:Color,_ part:(Color,Double)->Void){
+            if near<1 {part(color,1-near)}
+            if near>0 {part(mint,near)}
+        }
         if let mine {
-            let you=HeadDrawing(mine,side:side),color=near>0.5 ? mint:Color(white:0.84)
-            you.lines(g,HeadShape.mesh,color,0.3,side*0.0028)
-            you.lines(g,HeadShape.features,color,0.95,side*0.008)
-            you.edge(g,color.opacity(0.9),side*0.007)
+            let you=HeadDrawing(mine,side:side)
+            draw(Color(white:0.84)) {color,share in
+                you.lines(g,HeadShape.mesh,color,0.3*share,side*0.0028)
+                you.lines(g,HeadShape.features,color,0.95*share,side*0.008)
+                you.edge(g,color.opacity(0.9*share),side*0.007)
+            }
         }
         // The circle leads by itself. A pose shows its movement again and again, from where the viewer is.
         let from=mine ?? goal,shown=circling || placement.cue == .hold ? goal:HeadDrawing.between(from,goal,u)
-        let leader=HeadDrawing(shown,side:side),strength=1-0.55*near
-        leader.edge(g,gold.opacity(strength),side*0.0105)
-        leader.lines(g,HeadShape.features,gold,strength,side*0.0105)
+        let leader=HeadDrawing(shown,side:side)
+        draw(gold) {color,share in
+            leader.edge(g,color.opacity(share),side*0.0105)
+            leader.lines(g,HeadShape.features,color,share,side*0.0105)
+        }
         if let mine,near<1 {arrow(g,HeadDrawing(mine,side:side).nose,HeadDrawing(goal,side:side).nose,side)}
         if circling {
             let r=side*0.011,dot=CGRect(x:side/2-r,y:side/2-r,width:2*r,height:2*r)

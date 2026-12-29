@@ -1081,8 +1081,11 @@ private extension Sample {
     }
     // The lights wait until the head is in place, but never for long: a viewer who cannot sit that way still gets the film.
     static let placingSeconds=25.0
+    // Everything before the lights together, also when the picture changes and the seat has to be found again.
+    var placedBy=0.0
     func place(){
-        phase = .placing;placement=Placement();started=0;warmup=now;progress=0;rung = -1
+        if phase != .placing {placedBy=now+Self.placingSeconds+Self.circlingSeconds}
+        phase = .placing;placement=Placement();neutral=nil;started=0;warmup=now;progress=0;rung = -1
         chime.prepare()
         watchSelf(true)
     }
@@ -1292,7 +1295,7 @@ private extension Sample {
                 chime.play(.placed)
                 // A second try goes straight to the lights.
                 if circling || retried {seated()} else {circle()}
-            } else if now-warmup>(circling ? Self.circlingSeconds:Self.placingSeconds) {seated()}
+            } else if now>placedBy || now-warmup>(circling ? Self.circlingSeconds:Self.placingSeconds) {seated()}
             return
         }
         if phase == .opening || phase == .closing {
@@ -1379,8 +1382,11 @@ private extension Sample {
             if phase == .review && elapsed>=duration && player.rate>0 {player.pause()}
         }
     }
-    func read(_ r:Reading){
+    func read(_ measured:Reading){
         guard !captureStopped,cameraActive,consent else{return}
+        // A number that is not a number cannot be drawn or saved. It counts as a lost face.
+        let r=measured.sound ? measured:.lost(.tracking,clock:measured.clock)
+        guard r.clock.isFinite else{return}
         if cameraActive && ([.opening,.closing,.film].contains(phase) || placement?.pose == .circle) {recorder?.append(.reading(Raw(r)),at:r.clock)}
         guard issue==nil else{return}
         if phase == .placing || placement != nil {placement?.see(r.tracked ? r.seat:nil,at:r.clock);return}
