@@ -247,6 +247,14 @@ import Vision
         for m in named.reactions?.moments ?? [] {_=await named.scenes.still(Double(m.start)+ReportDraft.settle)}
         named.seek(62)
         for size in [small,wide,CGSize(width:1728,height:1080),CGSize(width:960,height:2600),CGSize(width:1240,height:2300)] {try shoot(StudioView(studio:named,leave:{}),size,"studio-sample-\(Int(size.width))\(size.height>1100 ? "-tall":"")",output)}
+        let offered=try words("studio-sample-1240",output)
+        precondition(offered.contains{$0.contains("Viewers shared 4 moments")} && offered.contains{$0.contains("Play all 4 in a row")},"the result opens with its headline and one button: \(offered)")
+        named.player.isMuted=true
+        named.watch(named.reactions?.moments ?? []);named.player.pause()
+        try shoot(StudioView(studio:named,leave:{}),wide,"studio-in-a-row",output)
+        let playing=try words("studio-in-a-row",output)
+        precondition(playing.contains{$0.contains("Moment 1 of 4")} && playing.contains{$0.contains("Stop")},"the row says where it is: \(playing)")
+        named.release();named.seek(62)
         try shoot(StudioView(studio:named,leave:{}),small,"studio-quick-note",output) {window in press(window,"m",46)}
         for code in SampleStudy.names.keys {_=named.name(code,"",study:nil)}
         precondition(named.label(full)=="Cut "+full.prefix(8))
