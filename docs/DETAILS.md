@@ -18,9 +18,20 @@ The tests use invented viewers and generated picture and sound.
 
 ## Eye tracking
 
-Eye tracking is an experiment. It has not been validated on real people, and it must not be used to say what a viewer looked at.
+Eye tracking is an experiment. It has not been validated on an audience, and it must not be used to say what a viewer looked at.
 
-A guest's eye positions count only when a check before the film and an optional 6-second check after it both pass, and at least 70% of the film was measured. If only up and down fails, the review shows left to right alone. In every other case the position is unknown in the replay, the exports and the studio. The checks can miss a drift in the middle of a film.
+A guest's eye positions count only when a check before the film and a 6-second check after it both pass, and at least 70% of the film was measured. The second check starts by itself, and the guest can skip it. The checks can miss a drift in the middle of a film.
+
+| What happened | Replay and private report | Studio |
+|---|---|---|
+| Both checks passed | The position | The position, for groups of five or more |
+| Only up and down failed | Left to right | The part of the picture that at least five viewers, and more than half, share |
+| The check after the film did not run | The position, marked "Not checked at the end" | Unknown |
+| A check failed, or too little was measured | Unknown | Unknown |
+
+**How exact it is.** The mark in the replay covers 19% of the picture's width and 18% of its height in each direction. In our first tests, with lights at known places, 8 of 10 moments fell inside it. The words left, middle and right were correct in 6 of 7 answers, and the app gives no answer close to the line between two parts. These tests had one viewer, on an iPad. They show how far off the app can be. They do not prove it for another person, another room or a Mac.
+
+**Steadiness.** The mark is the middle value of half a second around the moment, so a single stray reading does not move it. A glance shorter than about a quarter of a second does not show.
 
 ## What the app does not claim
 
