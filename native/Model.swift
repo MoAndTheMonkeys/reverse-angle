@@ -1136,7 +1136,7 @@ private extension Sample {
     static let offerSeconds=12.0
     var offerLeft:Int {max(0,Int((warmup+Self.offerSeconds-now).rounded(.up)))}
     nonisolated static let sidesOnly="Left and right only. Up and down did not pass its check."
-    nonisolated static let unchecked="No closing check, so eye positions do not count."
+    nonisolated static let unchecked="No closing check, so the studio does not count the eye positions."
     nonisolated static let sparse="Too few eye readings. Eye tracking unknown."
     nonisolated static let unmatched="Closing check not passed. Eye tracking unknown."
     private var guestCheck:Bool {!diagnosticTest && (phase == .offer || phase == .closing)}

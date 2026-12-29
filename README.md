@@ -43,7 +43,7 @@ https://github.com/user-attachments/assets/84acb95c-9262-43a4-b38a-88aed5cba456
 
 - It shows what people did, not what they felt.
 - [Eye tracking is unproven.](docs/DETAILS.md#eye-tracking) Do not base a cut on it.
-- The marker files have not been opened in the editing apps yet. Check the first one by eye.
+- The marker files have not been opened in the editing apps yet. An outside reader, OpenTimelineIO, finds the right names and times in the Premiere file and the right times in the Resolve file. Check the first marker by eye.
 - You need an Apple silicon Mac with macOS 14 or later. The iPad app needs your own Apple signing.
 
 Music in the video: ["Happy Beats & Business Moves Vol. 1"](https://ende.app/en/song/12866-happy-beats-business-moves-vol-1) by Sascha Ende, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), shortened.

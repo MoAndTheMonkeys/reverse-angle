@@ -20,6 +20,8 @@ Use these terms in product copy, tests and reports.
 | On picture | A usable estimate lies inside the displayed movie rectangle. |
 | Outside the picture | A usable estimate lies beyond the movie rectangle. It could still fall on the device screen, for example in a letterbox bar. |
 | Left and right only | The eye checks passed across the picture but not up and down. Vertical position is unknown. |
+| Not checked at the end | The eye check before the film passed and the one after it did not run. The replay shows the positions with this label. The studio receives none of them. |
+| Shared side | The left, middle or right of the picture, when at least five viewers and more than half of those measured were on it. |
 | Unknown | There is insufficient trustworthy evidence. Leave a gap in replay and count its duration separately. A failed required check makes the entire eye track unknown everywhere except the reveal. |
 | Shared moment | A short stretch where more viewers changed mouth position, or turned their heads, within 3 seconds than their own usual rates explain. Always shown as a count of tested viewers. It does not say why, or how anyone felt. |
 | Changed moment | A shared moment in either of two cuts where the gap between the two audiences is larger than chance explains, after each viewer's usual movement is taken out. Both counts are always shown. It does not say why, or that the edit caused it. |
@@ -33,7 +35,7 @@ Use these terms in product copy, tests and reports.
 | Tested, nothing found | Enough viewers were measured over the film time shown, and nothing stood out. |
 | Receipt code | The first 8 characters of the session ID. The guest’s goodbye screen, the operator’s row and the studio’s withdrawal search all use it. |
 | Viewing break | An observable departure or return when evidence supports it. Unmeasured time and loss of concentration are separate questions. |
-| Guest | A viewer who can leave at film end. The closing eye check is optional. No interview. Guest recordings follow the agreed retention period. |
+| Guest | A viewer who can leave at film end. The closing eye check starts by itself and can be skipped. No interview. Guest recordings follow the agreed retention period. |
 | Diagnostic test | A mode for your own trials. It may pause on tracking problems and retry checks. Data stays until you delete it. Leave it off for guests. |
 | Verified recording | Local files passed the integrity checks at the time recorded. This does not establish that measurements are accurate. |
 | Sealed delivery | An approved results package encrypted for the paired studio and signed by the sender. A folder copy does not prove acceptance. |
