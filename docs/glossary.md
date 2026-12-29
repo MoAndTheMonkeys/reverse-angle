@@ -11,7 +11,7 @@ Use these terms in product copy, tests and reports.
 | Session | One recorded viewing. A new session gets its own ID and private folder. Declining all capture creates no session. |
 | Participant code | An approved, study-specific way to link repeat viewings. Without it, count sessions and do not claim a unique viewer count. |
 | Eye tracking | An estimate of where someone is looking. In viewer instructions use “where you’re looking.” The replay switch is “Eye tracking.” |
-| Placement | The step before the lights. A gold head shows the viewer where to be, and their own head is drawn over it as the camera measures it. Then comes the circle. The live camera picture shows only while no face is found. It is drawn and dropped, never kept. |
+| Placement | The step before the lights. A gold head shows the viewer where to be, and their own head is drawn over it as the camera measures it. Then comes the circle. The live camera picture shows only while no face is found. That picture is drawn and dropped. A video is kept only when the viewer chose one. |
 | Circle | The second half of placement, about 10 seconds. The gold head draws a circle with its nose and the viewer copies it. It slows down for a viewer who falls behind and waits for one who is lost. The head readings are kept, like the ones during the lights. They do not yet change where the app says someone looked. |
 | Pose | A head position a test film asks for: left, right or back. The film stands still until it is held, for 15 seconds at most. |
 | Head record | Where the head and each eye were in space at one moment, with the head's turn and tilt, as the iPad measured it. It stays on the device. It does not yet change where the app says someone looked. |

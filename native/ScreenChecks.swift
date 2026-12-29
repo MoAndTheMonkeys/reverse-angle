@@ -472,6 +472,9 @@ import Vision
         try shoot(PlacementView(placement:circle,mirror:LivePicture()),CGSize(width:1050,height:760),"circle-together",output)
         for i in 200..<215 {circle.see(HeadPlace(turn:circle.guide.turn-15,nod:circle.guide.nod+9),at:Double(i)/30)}
         try shoot(PlacementView(placement:circle,mirror:LivePicture()),CGSize(width:1050,height:760),"circle-behind",output)
+        var aside=Placement(.circle,neutral:HeadPlace())
+        for i in 0..<30 {aside.see(HeadPlace(x:0.4,turn:-15),at:Double(i)/30)}
+        precondition(aside.cue == .turnRight && HeadDrawing(aside.viewer!,side:400).nose.x<HeadDrawing(aside.guide,side:400).nose.x-20,"the arrow points the way the words say")
         let along=try words("circle-together",output),behind=try words("circle-behind",output)
         precondition(along.contains{$0.contains("Follow the gold head")} && along.contains{$0.contains("Keep your eyes on the dot")},"the circle says what to do: \(along)")
         precondition(behind.contains{$0.contains("Turn right")} && behind.contains{$0.contains("waits for you")},"and which way is back: \(behind)")

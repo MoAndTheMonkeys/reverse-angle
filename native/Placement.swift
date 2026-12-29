@@ -10,6 +10,7 @@ struct HeadPlace:Equatable {
     static let distance=0.58
     static let rise=0.06
 
+    var sound:Bool {[x,y,near,turn,nod].allSatisfy(\.isFinite)}
     // Metres from the camera, x to the viewer's right and y up. centre is the middle of the screen in the same space.
     static func measured(eye:(x:Double,y:Double),depth:Double,normal:(x:Double,y:Double,z:Double),centre:(x:Double,y:Double))->HeadPlace {
         // How far the face points away from the middle of the screen, along one axis.
@@ -80,11 +81,13 @@ struct Placement {
     // The viewer's head as it is drawn. Everyone sits a little differently, so a movement is measured from their own seat.
     var viewer:HeadPlace? {
         guard var s=seat else{return nil}
-        guard pose != .centre else {s.nod=0;return s}
-        let rest=neutral ?? HeadPlace()
+        guard pose != .centre,let rest=neutral else {s.nod=0;return s}
         s.x-=rest.x;s.y-=rest.y;s.near/=max(0.1,rest.near);s.turn-=rest.turn;s.nod-=rest.nod
+        // Only the turning counts in the circle. A head that turns also shifts a little, and that is not a mistake.
+        if pose == .circle && !strayed {s.x=0;s.y=0;s.near=1}
         return s
     }
+    private var strayed:Bool {[.left,.right,.up,.down,.closer,.back].contains(cue)}
     var gap:Double? {viewer.map{hypot($0.turn-guide.turn,$0.nod-guide.nod)}}
     private var home=false
     var done:Bool {pose == .circle ? home:progress>=1}
@@ -111,6 +114,15 @@ struct Placement {
         case .circle: return .follow
         }
     }
+    // The lights need the viewer back in their seat, not only facing the right way.
+    private func stray()->Cue? {
+        guard let s=seat,let rest=neutral else{return nil}
+        let near=s.near/max(0.1,rest.near),x=s.x-rest.x,y=s.y-rest.y
+        if near<0.8 {return .closer}
+        if near>1.3 {return .back}
+        if abs(x)>0.55 {return x>0 ? .left:.right}
+        return abs(y)>0.75 ? (y>0 ? .down:.up):nil
+    }
     private mutating func lead(_ step:Double){
         guard let viewer else{return}
         let c=Self.circle,off=hypot(viewer.turn-guide.turn,viewer.nod-guide.nod),x=guide.turn-viewer.turn,y=guide.nod-viewer.nod
@@ -126,7 +138,9 @@ struct Placement {
             // Back to the middle, so the lights start with a head at rest.
             back=min(1,back+step*pace/c.out)
             guide.nod=c.nod*(1-back*back*(3-2*back));guide.turn=0
-            home=back==1 && off<c.close
+            if back==1 && off<c.close {
+                if let way=stray() {cue=way} else {home=true}
+            }
             return
         }
         angle+=c.speed*step*pace
@@ -135,7 +149,8 @@ struct Placement {
         guide.turn=c.turn*cos(angle * .pi/180);guide.nod=c.nod*sin(angle * .pi/180)
     }
     mutating func see(_ next:HeadPlace?,at clock:Double){
-        let step=min(0.2,max(0,clock-(last ?? clock)))
+        guard clock.isFinite,clock>=(last ?? clock) else{return}
+        let step=min(0.2,clock-(last ?? clock)),next=next.flatMap{$0.sound ? $0:nil}
         last=clock
         guard !done else{return}
         guard let next else{
