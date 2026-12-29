@@ -214,6 +214,11 @@ struct Report:Codable,Identifiable {
     var on:Double {counted?.on ?? 0}
     var off:Double {counted?.off ?? 0}
     var unknown:Double {max(0,duration-on-off)}
+    // Reports saved before unchecked positions were kept hold none, while their journal still does.
+    var lostUnchecked:Bool {
+        whole && endError==nil && endAcross==nil && (Self.within(startError) || Self.within(startAcross))
+            && !samples.isEmpty && samples.allSatisfy{$0.side==nil}
+    }
     func reviewed()->Report {
         var r=self
         let eyes=eyes,none=EyeTime([],duration:duration)

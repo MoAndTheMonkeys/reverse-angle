@@ -615,8 +615,29 @@ final class SessionStore {
         guard let edits=(try? JSONDecoder().decode(Notes.self,from:data))?.read(over:sealed.report) else{return .unreadable}
         return .edits(edits)
     }
+    // The sealed report stays as it is. Only the copy handed to the review gets its positions back.
+    private func reread(_ report:Report,_ l:Layout)->Report {
+        guard report.lostUnchecked else{return report}
+        var places=[Double:Sample]()
+        for entry in l.read().entries {
+            switch entry {
+            case .sample(let s) where s.side != nil: places[s.t]=s
+            case .event(let e) where ["offer.accepted","closing"].contains(e.name): return report
+            default: break
+            }
+        }
+        var r=report
+        r.samples=report.samples.map{s in
+            var s=s
+            s.point=places[s.t]?.point
+            s.across=places[s.t]?.across
+            return s
+        }
+        return r.reviewed()
+    }
     func load(_ id:UUID) throws -> Report {
-        let (base,sealed)=try original(id)
+        let (sealedReport,sealed)=try original(id)
+        let base=reread(sealedReport,layout(id))
         switch annotation(id,sealed) {
         case .none: return base
         case .edits(let edits): return edits.over(base)
