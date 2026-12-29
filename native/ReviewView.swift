@@ -292,7 +292,7 @@ struct ReportView:View {
                     Text("Left to right error · Opening "+percent(report.startAcross)+" · Closing "+percent(report.endAcross))
                     Text("The band on the picture shows left to right only. Up and down is unknown, so a look above or below the picture cannot be told apart.")
                 }
-                if report.placed {Text("The mark is as large as the usual error. On lights at known places, 8 of 10 moments fell inside it. Left, middle or right was correct in 6 of 7 answers. Measured with one viewer, on an iPad.")}
+                if report.placed {Text("On lights at known places, \(report.pointed ? "6":"8") of 10 moments fell inside the mark. Left, middle or right was correct in 6 of 7 answers. Measured with one viewer, on an iPad.")}
                 Text("Movement and eye estimates cannot establish attention or emotion.")
             }.frame(maxWidth:.infinity,alignment:.leading).font(.callout).foregroundStyle(.secondary).padding(.vertical,8)
         }
