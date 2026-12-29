@@ -141,7 +141,7 @@ final class Sensor: NSObject, ARSessionDelegate, MediaCapturing {
         let f=[hit.x,hit.y,normal.x,normal.y,eye.x,eye.y].map{Double($0)}
         receive?(Reading(features:f,depth:Double(abs(eye.z)),closed:pair(.eyeBlinkLeft,.eyeBlinkRight)>0.5,
           mouth:pair(.mouthSmileLeft,.mouthSmileRight),brow:pair(.browDownLeft,.browDownRight),clock:frame.timestamp,
-          seat:.measured(eye:(Double(eye.x),Double(eye.y)),depth:Double(abs(eye.z)),normal:(Double(normal.x),Double(normal.z)),centre:(Double(centre.x),Double(centre.y))),head:head))
+          seat:.measured(eye:(Double(eye.x),Double(eye.y)),depth:Double(abs(eye.z)),normal:(Double(normal.x),Double(normal.y),Double(normal.z)),centre:(Double(centre.x),Double(centre.y))),head:head))
     }
 }
 #else
@@ -259,7 +259,7 @@ final class Sensor:NSObject,AVCaptureVideoDataOutputSampleBufferDelegate,AVCaptu
         let brow=lm.leftEyebrow?.normalizedPoints
         return Reading(features:f,depth:Double(box.width),closed:shut || lp==nil || rp==nil,
             mouth:Double(mouth.width),brow:Double((brow?.first?.y ?? l.midY)-l.midY),clock:t,
-            seat:.boxed(midX:Double(box.midX),midY:Double(box.midY),width:Double(box.width),yaw:yaw))
+            seat:.boxed(midX:Double(box.midX),midY:Double(box.midY),width:Double(box.width),yaw:yaw,pitch:pitch))
     }
 }
 #endif

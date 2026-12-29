@@ -467,6 +467,14 @@ import Vision
             for i in 0...20 {placement.see(seat,at:Double(i)/30)}
             try shoot(PlacementView(placement:placement,mirror:LivePicture()),CGSize(width:1050,height:760),"placing-\(name)",output)
         }
+        var circle=Placement(.circle,neutral:HeadPlace())
+        for i in 0..<200 {circle.see(HeadPlace(turn:circle.guide.turn*0.93,nod:circle.guide.nod*0.93),at:Double(i)/30)}
+        try shoot(PlacementView(placement:circle,mirror:LivePicture()),CGSize(width:1050,height:760),"circle-together",output)
+        for i in 200..<215 {circle.see(HeadPlace(turn:circle.guide.turn-15,nod:circle.guide.nod+9),at:Double(i)/30)}
+        try shoot(PlacementView(placement:circle,mirror:LivePicture()),CGSize(width:1050,height:760),"circle-behind",output)
+        let along=try words("circle-together",output),behind=try words("circle-behind",output)
+        precondition(along.contains{$0.contains("Follow the gold head")} && along.contains{$0.contains("Keep your eyes on the dot")},"the circle says what to do: \(along)")
+        precondition(behind.contains{$0.contains("Turn right")} && behind.contains{$0.contains("waits for you")},"and which way is back: \(behind)")
         let asked=try words("placing-left",output)
         precondition(asked.contains{$0.contains("Turn left")},"the viewer reads one short instruction: \(asked)")
         let films=scratch.appendingPathComponent("films"),settings=UserDefaults(suiteName:"screens-developer")!

@@ -1090,8 +1090,18 @@ private extension Sample {
         sensor.glimpse=on ? { [weak self] image in MainActor.assumeIsolated {self?.mirror.show(image)} }:nil
         if !on {mirror.show(nil)}
     }
+    static let circlingSeconds=22.0
+    // Once the head is in place it follows one circle, so the recording also holds this viewer's head at known angles.
+    private func circle(){
+        neutral=placement?.seat
+        placement=Placement(.circle,neutral:neutral);warmup=now
+        log("circle");noteScreen()
+    }
     private func seated(){
-        if let seat=placement?.seat {neutral=seat}
+        if let placement,placement.pose == .circle {
+            log("circle.done",placement.progress)
+            if let gap=placement.typicalGap {log("circle.off",gap)}
+        } else if let seat=placement?.seat {neutral=seat}
         placement=nil
         phase = .opening;started=0;warmup=now;progress=0;rung = -1
         watchSelf(false)
@@ -1277,8 +1287,12 @@ private extension Sample {
         }
         if player.currentItem?.status == .failed {failure("Movie decoding failed.");return}
         if phase == .placing {
-            if placement?.done == true {chime.play(.placed);seated()}
-            else if now-warmup>Self.placingSeconds {seated()}
+            let circling=placement?.pose == .circle
+            if placement?.done == true {
+                chime.play(.placed)
+                // A second try goes straight to the lights.
+                if circling || retried {seated()} else {circle()}
+            } else if now-warmup>(circling ? Self.circlingSeconds:Self.placingSeconds) {seated()}
             return
         }
         if phase == .opening || phase == .closing {
@@ -1367,7 +1381,7 @@ private extension Sample {
     }
     func read(_ r:Reading){
         guard !captureStopped,cameraActive,consent else{return}
-        if cameraActive && [.opening,.closing,.film].contains(phase) {recorder?.append(.reading(Raw(r)),at:r.clock)}
+        if cameraActive && ([.opening,.closing,.film].contains(phase) || placement?.pose == .circle) {recorder?.append(.reading(Raw(r)),at:r.clock)}
         guard issue==nil else{return}
         if phase == .placing || placement != nil {placement?.see(r.tracked ? r.seat:nil,at:r.clock);return}
         if phase == .opening || phase == .closing {
