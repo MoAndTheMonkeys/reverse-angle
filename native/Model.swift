@@ -652,6 +652,26 @@ private extension Sample {
         return found.filter{Reveal.plays($0)}.sorted{$0.lastPathComponent<$1.lastPathComponent}.map{Film(url:$0,scored:EyeTest.key(beside:$0) != nil)}
     }
     func chosen(_ film:Film)->Bool {film.url.lastPathComponent==movieURL.lastPathComponent}
+    // What the developer records when testing on themselves. A guest's page never reads it.
+    enum OwnChoice:String,CaseIterable,Identifiable {
+        case eyes="Eye tracking and movement",video="Video of me",voice="My voice",analysis="Analyze my video on this device"
+        var id:String {rawValue}
+    }
+    @Published private(set) var own:Set<OwnChoice>=[.eyes,.video]
+    func own(_ choice:OwnChoice,_ on:Bool){
+        if on {own.insert(choice)} else {own.remove(choice)}
+        if choice == .analysis && on {own.insert(.video)}
+        if choice == .video && !on {own.remove(.analysis)}
+        settings.set(OwnChoice.allCases.filter(own.contains).map(\.rawValue),forKey:"developer.choices")
+    }
+    func chooseOwn(){
+        guard developer,phase == .home else{return}
+        consent=own.contains(.eyes);recordVideo=own.contains(.video);recordAudio=own.contains(.voice);analyzeVideo=own.contains(.analysis)
+        transferConsent=false
+    }
+    func forgetChoices(){
+        consent=false;recordVideo=false;recordAudio=false;analyzeVideo=false;transferConsent=false
+    }
     func pick(_ film:URL){choose(film);settings.set(film.lastPathComponent,forKey:"developer.film")}
     var keeps:Bool {diagnosticTest || developer}
     func prepare(_ arguments:[String],documents:URL=FileManager.default.urls(for:.documentDirectory,in:.userDomainMask)[0],settings:UserDefaults = .standard){
@@ -660,6 +680,7 @@ private extension Sample {
         if arguments.contains("--developer") {settings.set(true,forKey:"developer")}
         if arguments.contains("--viewer") {settings.set(false,forKey:"developer")}
         developer=settings.bool(forKey:"developer")
+        if let kept=settings.stringArray(forKey:"developer.choices") {own=Set(kept.compactMap(OwnChoice.init))}
         let asked=arguments.firstIndex(of:"--film").flatMap{arguments.indices.contains($0+1) ? arguments[$0+1]:nil}
         guard let name=asked ?? (developer ? settings.string(forKey:"developer.film") ?? films().first(where:\.scored)?.url.lastPathComponent:nil) else{return}
         let film=name.hasPrefix("/") ? URL(fileURLWithPath:name):documents.appendingPathComponent(name)
@@ -955,8 +976,8 @@ private extension Sample {
         stop()
         fixture=false; player.isMuted=false
         scrubbing=false
-        phase = .home; consent=false; status="";showGaze=true
-        recordVideo=false;recordAudio=false;transferConsent=false;analyzeVideo=false
+        phase = .home; status="";showGaze=true
+        forgetChoices()
         participantCode="";notesStatus=""
         receipt="";captureStopped=false;notes=nil;notesDirty=false
         report=Report(id:UUID(),title:"",camera:"")

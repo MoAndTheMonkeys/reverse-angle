@@ -317,15 +317,16 @@ struct RoomView:View {
     @StateObject private var gate=OperatorGate()
     @StateObject private var desk=TransferDesk()
     @StateObject private var revealing=RevealDesk()
-    @State private var side=Side.viewer
+    @State private var side:Side
     @Environment(\.scenePhase) private var life
     @State private var operating=false
     @State private var controls=true
     @State private var hide:Task<Void,Never>?
     @State private var forget=false
     @State private var starting=false
-    init(run:@autoclosure @escaping @MainActor ()->Screening=RoomView.launched()) {
+    init(run:@autoclosure @escaping @MainActor ()->Screening=RoomView.launched(),side:Side = .developer) {
         _run=StateObject(wrappedValue:run())
+        _side=State(initialValue:side)
     }
     @MainActor static func launched()->Screening {
         let run=Screening(store:CommandLine.arguments.contains("--verify-playback") ? nil:.standard)
@@ -345,8 +346,8 @@ struct RoomView:View {
             if run.developer && (run.phase == .home || run.phase == .done) {
                 VStack(spacing:0) {
                     SideBar(side:$side,action:side == .viewer ? nil:run.phase == .done ? ("New run",{run.home()}):revealing.shown != nil ? ("Back",{revealing.close()}):nil)
-                    if side == .viewer {stage.frame(maxHeight:.infinity)}
-                    else {DeveloperView(run:run,gate:gate,desk:revealing,watch:{side = .viewer})}
+                    if side == .viewer || run.streaming {stage.frame(maxHeight:.infinity)}
+                    else {DeveloperView(run:run,gate:gate,desk:revealing,begin:startOwn,watch:{side = .viewer}).disabled(starting)}
                 }
             } else {stage}
             if run.departing {
@@ -359,7 +360,6 @@ struct RoomView:View {
         .onAppear {
             run.verifyPlayback()
             if run.developer,let i=CommandLine.arguments.firstIndex(of:"--reveal"),i+1<CommandLine.arguments.count,let id=UUID(uuidString:CommandLine.arguments[i+1]) {
-                side = .developer
                 revealing.open(id,from:run)
             }
             #if os(iOS)
@@ -399,7 +399,7 @@ struct RoomView:View {
         }
         .onChange(of:run.phase){ _,phase in
             if phase != .review && !operating {gate.lock()}
-            if phase == .home {forgetChoices();revealing.close();side = .viewer}
+            if phase == .home {revealing.close();side = .developer}
             if phase == .done && run.developer {side = .developer;revealing.open(run.report.id,from:run)}
         }
         .onChange(of:run.recordVideo){ _,on in if !on {run.analyzeVideo=false} }
@@ -444,9 +444,6 @@ struct RoomView:View {
     var transferReady:Bool {
         run.consent && ![run.studyCode,run.cutCode,run.siteCode].contains{$0.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty}
     }
-    func forgetChoices(){
-        run.recordVideo=false;run.recordAudio=false;run.analyzeVideo=false;run.transferConsent=false
-    }
     func backgrounded(){
         operating=false
         gate.lock()
@@ -466,6 +463,17 @@ struct RoomView:View {
         starting=true
         Task { @MainActor in
             await Preflight.start(run)
+            starting=false
+        }
+    }
+    func startOwn(){
+        guard !starting else{return}
+        starting=true
+        run.chooseOwn()
+        Task { @MainActor in
+            await Preflight.start(run)
+            // A start that did not happen must not leave the guest's page switched on.
+            if run.phase == .home {run.forgetChoices()}
             starting=false
         }
     }

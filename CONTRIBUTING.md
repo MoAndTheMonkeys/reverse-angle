@@ -29,7 +29,7 @@ Useful ways to open the app:
 |---|---|
 | `--film <path or name>` | Chooses the film, by full path or by its name in the app's Documents folder |
 | `--diagnostic` | Makes the run a diagnostic test once the viewer agrees to eye tracking |
-| `--developer`, `--viewer` | Turns the developer version on or off for this device |
+| `--developer`, `--viewer` | Turns the developer version on or off for this device. It opens on its own page, where Begin records you with the choices you made last time. A guest still gets their own page, with every choice off |
 | `--reveal <session id>` | Opens the [reveal](docs/glossary.md) of a past run in the developer version |
 | `--verify-package` | Checks the packaged app without opening a window |
 
