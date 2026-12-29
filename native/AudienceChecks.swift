@@ -178,7 +178,7 @@ import Foundation
         }}
         func seen(_ x:[StudioSide])->AudienceSummary {AudienceSummary(sided(x),selection:AudienceSelection(cut:"Cut A")){_ in .signature}}
         let agree=seen([.left,.left,.left,.left,.left,.right,.unclear])
-        precondition(agree.sided && !agree.measured && agree.at(10)?.side==SharedSide(side:.left,viewers:5,of:7) && agree.at(20)?.side==nil && agree.at(20)?.sided==0,"five of seven on the left are named, an answer near a border counts for no side")
+        precondition(agree.sided && !agree.measured && agree.at(10)?.side == .left && agree.at(20)?.side==nil && agree.at(20)?.sided==0,"five of seven on the left are named, an answer near a border counts for no side")
         precondition(agree.at(10)?.on==nil && agree.at(10)?.unknown==1 && agree.at(10)?.cells==nil && agree.gap([])?.line.contains("Left to right only")==true,"left to right never becomes time on the picture")
         precondition(seen([.left,.left,.left,.left,.right]).at(10)?.side==nil && seen([.left,.left,.left,.left]).at(10)?.side==nil,"four people on one side stay hidden")
         precondition(seen([.left,.left,.left,.left,.left,.right,.right,.right,.right,.right]).at(10)?.side==nil,"half and half is no shared side")
@@ -193,6 +193,12 @@ import Foundation
         precondition(everyone.at(10)?.cells?.max()==8 && one7.at(10)?.cells==nil && one7.at(10)?.withheldPoints==0 && one7.at(10)?.on==1,"the picture shows places only for the whole audience")
         let lost=AudienceSummary(crowd,selection:AudienceSelection(cut:"Cut A")){$0.id==crowd[0].id ? .unaligned:.signature}
         precondition(lost.sessions==6 && !lost.whole && lost.seconds.allSatisfy{$0.side==nil && $0.cells==nil},"a session that does not match the film cannot be found by subtraction")
+        func cut(_ source:ClosedRange<Double>)->AudienceAlignment {.mapping(CutMapping(source:revised,master:master,spans:[CutSpan(source:source,master:source.lowerBound,rate:1)],confirmedBy:"Test",confirmed:Date(timeIntervalSince1970:0),picture:true))}
+        let length=crowd[0].bins.reduce(0){$0+$1.span}
+        for (part,all,want) in [(0...length,false,true),(0...length/2,false,false),(0...length/2,true,true)] {
+            let view=AudienceSummary(crowd,selection:AudienceSelection(cut:"Cut A")){all || $0.id==crowd[0].id ? cut(part):.signature}
+            precondition(view.whole==want && (view.at(5)?.side == .left)==want,"a session matched only in part hides the places, unless every session has the same match: \(part) \(all)")
+        }
         let elder=(0..<6).map{viewer("Lisbon",9*day,"E\($0)",share:(0,1,0),point:(0.5,0.5))}
         let mixed=AudienceSummary(Array(crowd.prefix(5))+elder,selection:AudienceSelection(cut:"Cut A")){_ in .signature}
         precondition(mixed.at(10)?.sided==11 && mixed.at(10)?.side==nil,"viewers from older packages count against a side: \(mixed.at(10)?.sided ?? 0)")

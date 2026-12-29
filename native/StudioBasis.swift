@@ -71,7 +71,7 @@ struct BasisPanel:View {
             if s.withheldPoints>0 {out.append("\(s.withheldPoints) not drawn on the picture, because fewer than \(summary.minimum) looked there.")}
         }
         if s.sided>=summary.minimum && summary.whole {
-            out.append("\(s.sided) with a measured left to right position. "+(s.side.map{"\($0.viewers) of them \($0.side == .middle ? "in the middle":"on the \($0.side.rawValue.lowercased())")."} ?? "No part of the picture is shared by more than half of them."))
+            out.append("\(s.sided) with a measured left to right position. "+(s.side.map{"More than half of them \($0 == .middle ? "in the middle":"on the \($0.rawValue)")."} ?? "No side is named: that needs at least \(summary.minimum) viewers and more than half of them."))
         }
         return out
     }

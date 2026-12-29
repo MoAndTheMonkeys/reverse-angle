@@ -122,12 +122,12 @@ import AVFoundation
         gone.warmup=gone.now-7
         gone.update()
         try await unchecked(gone,"walked away")
-        func part(_ run:Screening,lights:Int,x:Double=0,y:Double=0) {
+        func part(_ run:Screening,lights:Int,x:Double=0,y:Double=0,depth:Double=0.6) {
             run.started=run.now-0.05
             for n in 0..<lights {
                 for i in 0..<6 {
                     let p=Calibration.path[9+n]
-                    run.read(Reading(features:[(p.x+x)*0.3,(p.y+y)*0.2,0,0,0,0],depth:0.6,closed:false,mouth:0.1,brow:0.1,clock:run.started+(Double(n)+0.5+Double(i)*0.045)*Calibration.step))
+                    run.read(Reading(features:[(p.x+x)*0.3,(p.y+y)*0.2,0,0,0,0],depth:depth,closed:false,mouth:0.1,brow:0.1,clock:run.started+(Double(n)+0.5+Double(i)*0.045)*Calibration.step))
                 }
             }
         }
@@ -141,6 +141,12 @@ import AVFoundation
                 if x==0 && y==0 {try await unchecked(run,why)} else {try await unknown(run,why)}
             }
         }
+        let moved=try watched(store)
+        moved.acceptCheck()
+        part(moved,lights:1,depth:0.8)
+        moved.progress=1.2
+        moved.skipCheck()
+        try await unknown(moved,"skipped after a light the camera could not measure")
         for late in ["missed","retried","timed out"] {
             let run=try make(store,diagnosticTest:true)
             try run.record()

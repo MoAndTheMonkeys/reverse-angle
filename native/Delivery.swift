@@ -1,7 +1,7 @@
 import Foundation
 import CryptoKit
 
-// The part of the picture a viewer's eyes were on for most of the measured time of one second.
+// The part of the picture a viewer's eyes were on for more than half of one second.
 enum StudioSide:String,Codable {
     case left,middle,right,outside,unclear
     init(_ side:Report.Side) {
@@ -16,7 +16,7 @@ enum StudioSide:String,Codable {
     static func most(_ held:[StudioSide:Double],of span:Double)->StudioSide? {
         let total=held.values.reduce(0,+)
         guard total>=span/2-1e-6,total>0 else {return nil}
-        return held.first{$0.key != .unclear && $0.value>total/2+1e-6}?.key ?? .unclear
+        return held.first{$0.key != .unclear && $0.value>span/2+1e-6}?.key ?? .unclear
     }
 }
 struct StudioBin:Codable {

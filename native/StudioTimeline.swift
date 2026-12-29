@@ -16,7 +16,7 @@ enum Lane:String {
         case .head:return moved(s.headTurn)
         case .face:return s.face.map{"\(Int(($0*100).rounded()))%"} ?? few
         case .eyes:return s.on.map{"\(Int(($0*100).rounded()))% on picture"} ?? (s.suppressed || s.measured>0 ? few:"Not measured")
-        case .sides:return !whole ? "Whole audience only":s.side?.words ?? (s.sided==0 ? "Not measured":s.sided<minimum ? few:"No shared side")
+        case .sides:return !whole ? "Whole audience only":s.side?.rawValue.capitalized ?? (s.sided==0 ? "Not measured":s.sided<minimum ? few:"No shared side")
         }
     }
 }
@@ -163,8 +163,8 @@ struct LaneCanvas:View,Equatable {
                 for row in [1.0,2] {ctx.fill(Path(CGRect(x:0,y:size.height*row/3,width:size.width,height:1)),with:.color(.white.opacity(0.12)))}
                 for s in summary.seconds {
                     guard let shared=s.side,Double(s.second+1)>=from,Double(s.second)<=from+span else {continue}
-                    let row=shared.side == .left ? 0.0:shared.side == .middle ? 1:2
-                    ctx.fill(Path(CGRect(x:(Double(s.second)-from)*w,y:size.height*row/3,width:max(1,w),height:size.height/3)),with:.color(gold.opacity(0.3+0.7*Double(shared.viewers)/Double(shared.of))))
+                    let row=shared == .left ? 0.0:shared == .middle ? 1:2
+                    ctx.fill(Path(CGRect(x:(Double(s.second)-from)*w,y:size.height*row/3,width:max(1,w),height:size.height/3)),with:.color(gold.opacity(0.8)))
                 }
             }
         }.background(.black.opacity(0.35)).clipped()
@@ -361,7 +361,7 @@ extension StudioView {
         var out="Full height is every tested viewer. Gold: more moved together than chance explains. Dark: fewer than \(summary.minimum) viewers."
         if span>480 {out+=" Where a column covers several seconds, it shows the highest second, or the lowest for face visible."}
         if summary.measured {out+=" Eye position: gold is on picture, mint is outside, grey is unknown."}
-        if summary.sided {out+=" Left to right: the top row is the left of the picture, the bottom row the right. Gold is the part more than half of the measured viewers shared. It is hidden while sites or dates are filtered, or while a session does not match the film."}
+        if summary.sided {out+=" Left to right: the top row is the left of the picture, the bottom row the right. Gold is the part more than half of the measured viewers shared. It is hidden while sites or dates are filtered, or while a session matches the film only in part or not at all."}
         return out
     }
     @ViewBuilder func moments(tight:Bool)->some View {

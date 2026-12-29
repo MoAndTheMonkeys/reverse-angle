@@ -21,7 +21,7 @@ Use these terms in product copy, tests and reports.
 | Outside the picture | A usable estimate lies beyond the movie rectangle. It could still fall on the device screen, for example in a letterbox bar. |
 | Left and right only | The eye checks passed across the picture but not up and down. Vertical position is unknown. |
 | Not checked at the end | The eye check before the film passed and the one after it did not run. The replay shows the positions with this label. The studio receives none of them. |
-| Shared side | The left, middle or right of the picture, when at least five viewers and more than half of those measured were on it for most of a second. Only for the whole audience. |
+| Shared side | The left, middle or right of the picture, when at least five viewers and more than half of those measured were on it for more than half of a second. Only for the whole audience. |
 | Unknown | There is insufficient trustworthy evidence. Leave a gap in replay and count its duration separately. A failed required check makes the entire eye track unknown everywhere except the reveal. |
 | Shared moment | A short stretch where more viewers changed mouth position, or turned their heads, within 3 seconds than their own usual rates explain. Always shown as a count of tested viewers. It does not say why, or how anyone felt. |
 | Changed moment | A shared moment in either of two cuts where the gap between the two audiences is larger than chance explains, after each viewer's usual movement is taken out. Both counts are always shown. It does not say why, or that the edit caused it. |

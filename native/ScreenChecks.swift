@@ -214,7 +214,7 @@ import Vision
         studio.seek(12)
         try shoot(StudioView(studio:studio,explore:{}),CGSize(width:1240,height:1500),"studio-sides-1240",output)
         let seen=try words("studio-sides-1240",output)
-        precondition(seen.contains{$0.contains("Right, 7 of 9")} && seen.contains{$0.contains("Left to right")},"the studio names the shared side: \(seen)")
+        precondition(seen.contains{$0.contains("Most looked here")} && !seen.contains{$0.contains("7 of 9")} && seen.contains{$0.contains("Left to right")},"the studio names the shared side: \(seen)")
         studio.close()
     }
 

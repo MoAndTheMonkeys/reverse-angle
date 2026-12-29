@@ -116,11 +116,12 @@ struct Calibration {
         }
         return errors.max()
     }
-    // The closing check may stop halfway. A light that was already missed still counts against it.
-    func missedCheck(full:Bool,aspect:Double)->Bool {
+    // The closing check may stop halfway. A light that was already missed still counts against it,
+    // and so does a finished light without enough usable readings.
+    func missedCheck(finished:Int,full:Bool,aspect:Double)->Bool {
         Self.checks.contains{i in
             let points=groups[i].compactMap(estimate)
-            guard points.count>=4 else{return false}
+            guard points.count>=4 else{return i<Self.checks.lowerBound+finished}
             return full ? !Report.within(distance(i,points,aspect)):!Report.within(middle(points.map{abs($0.x-Self.path[i].x)}))
         }
     }
@@ -225,6 +226,8 @@ struct Report:Codable,Identifiable {
     var on:Double {counted?.on ?? 0}
     var off:Double {counted?.off ?? 0}
     var unknown:Double {max(0,duration-on-off)}
+    // The checks that ran were passed, so what is missing is readings.
+    var scarce:Bool {whole && opened && closingMissed != true && !placed && (endError==nil && endAcross==nil || Self.within(endError) || Self.within(endAcross))}
     var opened:Bool {Self.within(startError) || Self.within(startAcross)}
     // Reports saved before unchecked positions were kept hold none, while their journal still does.
     var lostUnchecked:Bool {
@@ -315,12 +318,18 @@ struct Report:Codable,Identifiable {
     func smoothed(_ time:Double)->Point? {
         guard let latest=at(time)?.point else{return nil}
         let near=around(time,\.point)
-        return near.isEmpty ? latest:Point(x:middle(near.map(\.x)),y:middle(near.map(\.y)))
+        return Point(x:Self.settled(near.map(\.x),latest.x,Self.reach.x),y:Self.settled(near.map(\.y),latest.y,Self.reach.y))
     }
     func smoothedSide(_ time:Double)->Double? {
         guard let latest=at(time)?.side else{return nil}
         let near=around(time,\.side)
-        return near.isEmpty ? latest:middle(near)
+        return Self.settled(near,latest,Self.reach.x)
+    }
+    // Halfway through a jump the median falls between the two places, where nobody looked. The reading itself stands then.
+    private static func settled(_ near:[Double],_ latest:Double,_ reach:Double)->Double {
+        guard !near.isEmpty else{return latest}
+        let steady=middle(near)
+        return near.contains{abs($0-steady)<=reach/2} ? steady:latest
     }
 }
 
@@ -1167,7 +1176,7 @@ private extension Sample {
     }
     private func leaveClosing(){
         guard phase == .closing,report.endError==nil,report.endAcross==nil else{return}
-        if issue == .closing || calibration.missedCheck(full:Report.within(report.startError),aspect:report.aspect) {report.closingMissed=true}
+        if issue == .closing || calibration.missedCheck(finished:Int(progress),full:Report.within(report.startError),aspect:report.aspect) {report.closingMissed=true}
     }
     var canSkipCheck:Bool {guestCheck && phase == .closing}
     func skipCheck(){
