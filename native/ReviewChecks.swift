@@ -24,7 +24,7 @@ import Foundation
         let context=run.report.window(for:first)
         precondition(context.start==1 && context.end==8 && context.seconds.count==7)
         precondition(context.seconds[3].change==2 && context.seconds[2].change==0)
-        precondition(run.report.eyeSummary.contains("closing"))
+        precondition(run.report.eyeSummary=="Unknown · too few eye readings")
         precondition(report.horizontalTrack.isEmpty)
         var guided=report
         guided.endError=0.04
@@ -50,6 +50,22 @@ import Foundation
         precondition((jumpy.smoothed(2.85)?.x ?? 1)<0.3 && (jumpy.smoothed(3.1)?.x ?? 0)>0.7,"the mark follows a jump without delay")
         precondition(jumpy.side(at:1) == .left && jumpy.side(at:5) == .right && report.side(at:1)==nil,"the replay names the side, and stays silent without a passed opening check")
         precondition(jumpy.reviewCSV(FilmClock()).components(separatedBy:"\r\n")[1].hasSuffix(",Right"),"the moment list says where the eyes were: \(jumpy.reviewCSV(FilmClock()))")
+        var leap=jumpy
+        for (from,to,want) in [(-0.1,1.1,[Report.Side.edge]),(0.1,0.9,[.left,.right])] {
+            leap.samples=(0..<240).map{var s=jumpy.samples[0];s=Sample(t:Double($0)/20,point:Point(x:$0<61 ? from:to,y:0.5),mouth:s.mouth,brow:s.brow,yaw:s.yaw,pitch:s.pitch);return s}
+            leap.duration=12
+            precondition(leap.gaze)
+            for i in 55...66 {
+                let said=leap.side(at:Double(i)/20)
+                precondition(said.map(want.contains)==true,"a jump never passes through a place nobody looked at: \(said?.rawValue ?? "nothing") at \(Double(i)/20)")
+            }
+        }
+        var thin=jumpy
+        thin.samples=Array(jumpy.samples.prefix(jumpy.samples.count/2))
+        for end in [0.04,nil] as [Double?] {
+            thin.endError=end
+            precondition(thin.eyeSummary=="Unknown · too few eye readings","the reason is the readings, not a check that passed: \(thin.eyeSummary)")
+        }
         jumpy.endError=nil
         precondition(jumpy.reviewCSV(FilmClock()).contains("Right, not checked at the end") && report.reviewCSV(FilmClock()).contains(",Unknown"),"the list carries the limit with the position")
         jumpy.closingMissed=true

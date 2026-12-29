@@ -300,15 +300,15 @@ struct StudioView:View {
         studio.add()
         noting = !studio.draft.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty
     }
-    func third(_ shared:SharedSide,_ frame:CGRect)->some View {
-        let w=frame.width/3,column=shared.side == .left ? 0.0:shared.side == .middle ? 1:2
-        return Rectangle().fill(gold.opacity(0.4*Double(shared.viewers)/Double(shared.of)))
+    func third(_ shared:StudioSide,_ frame:CGRect)->some View {
+        let w=frame.width/3,column=shared == .left ? 0.0:shared == .middle ? 1:2
+        return Rectangle().fill(gold.opacity(0.28))
             .overlay(alignment:.bottom) {
-                Text("\(shared.viewers) of \(shared.of)").font(.callout.bold()).foregroundStyle(.white)
+                Text("Most looked here").font(.callout.bold()).foregroundStyle(.white)
                     .padding(.horizontal,8).padding(.vertical,3).background(.black.opacity(0.7),in:Capsule()).padding(.bottom,10)
             }
             .frame(width:w,height:frame.height).position(x:frame.minX+(column+0.5)*w,y:frame.midY)
-            .allowsHitTesting(false).accessibilityLabel("Eye position shared by \(shared.viewers) of \(shared.of) viewers: "+shared.side.rawValue)
+            .allowsHitTesting(false).accessibilityLabel("Most of the measured viewers looked at this part: "+shared.rawValue)
     }
     func heat(_ cells:[Int],_ second:AudienceSecond,_ frame:CGRect)->some View {
         let n=AudienceSecond.grid,w=frame.width/Double(n),h=frame.height/Double(n)

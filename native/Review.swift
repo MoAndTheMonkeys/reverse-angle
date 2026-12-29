@@ -82,6 +82,7 @@ extension Report {
         if !complete {return "Unknown · incomplete session"}
         if closingMissed==true {return "Unknown · closing check missed"}
         if invalidated {return "Unknown · tracking invalidated"}
+        if scarce {return "Unknown · too few eye readings"}
         if startError==nil {return "Unknown · no opening check"}
         if endError==nil {return "Unknown · no closing check"}
         if let startError,let endError,max(startError,endError)>Report.tolerance {return "Unknown · check outside tolerance"}

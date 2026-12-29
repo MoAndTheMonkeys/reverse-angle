@@ -9,6 +9,11 @@ enum AudienceAlignment:Equatable {
         case .own,.unaligned:return false
         }
     }
+    func covers(_ p:StudioPackage)->Bool {
+        guard case .mapping(let m)=self else {return self != .unaligned}
+        let length=p.bins.reduce(0){$0+$1.span},frame=0.05
+        return m.spans.filter{$0.master>=0}.reduce(0){$0+max(0,min($1.source.upperBound,length)-max($1.source.lowerBound,0))}>=length-frame
+    }
     func second(_ s:Int)->Int? {
         switch self {
         case .own,.signature:return s
@@ -142,11 +147,6 @@ enum AudienceExclusion:String,CaseIterable {
     case otherViewing="Other viewing occurrence"
     case unaligned="Not aligned to this master"
 }
-struct SharedSide:Equatable {
-    let side:StudioSide
-    let viewers,of:Int
-    var words:String {"\(side.rawValue.capitalized), \(viewers) of \(of)"}
-}
 struct AudienceSecond {
     static let grid=4
     let second:Int
@@ -155,7 +155,8 @@ struct AudienceSecond {
     let cells:[Int]?
     let withheldPoints:Int
     let sided:Int
-    let side:SharedSide?
+    // Only the name: a count that moves by one when a session arrives would tell where that viewer looked.
+    let side:StudioSide?
     var missing:Int {viewers-eligible}
     var suppressed:Bool {unknown==nil}
     func count(_ share:Double?)->Int? {share.map{Int(($0*Double(tested)).rounded())}}
@@ -164,7 +165,7 @@ struct AudienceSummary {
     let seconds:[AudienceSecond]
     let sessions,viewers,measurable:Int
     let measured,sided:Bool
-    // Two views that differ by one site, day or unmatched session would give a single viewer's place away by subtraction.
+    // Two views that differ by one site, day, unmatched session or partly matched session would give a single viewer's place away by subtraction.
     let whole:Bool
     let people:Int?
     let excluded:[AudienceExclusion:Int]
@@ -175,9 +176,9 @@ struct AudienceSummary {
         return seconds.indices.contains(s) ? seconds[s] : nil
     }
     // Only a side that more than half of the viewers share is named, and only when enough people are on it.
-    private static func shared(_ t:Tally,_ minimum:Int)->SharedSide? {
+    private static func shared(_ t:Tally,_ minimum:Int)->StudioSide? {
         for side in [StudioSide.left,.middle,.right] {
-            if let n=t.sides[side],n>=minimum,2*n>t.sided {return SharedSide(side:side,viewers:n,of:t.sided)}
+            if let n=t.sides[side],n>=minimum,2*n>t.sided {return side}
         }
         return nil
     }
@@ -186,6 +187,7 @@ struct AudienceSummary {
         let (chosen,excluded)=cohort(all,selection,align:align)
         self.excluded=excluded
         let whole=selection.sites.isEmpty && selection.from==nil && selection.through==nil && excluded[.unaligned]==nil
+            && (chosen.allSatisfy{$0.1==chosen.first?.1} || chosen.allSatisfy{$0.1.covers($0.0)})
         self.whole=whole
         sessions=chosen.count
         overlay = !chosen.isEmpty && chosen.allSatisfy{$0.1.overlay}
