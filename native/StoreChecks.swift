@@ -46,20 +46,30 @@ import AVFoundation
         precondition(reopenedA==bytesA && store.layout(a.id).read().damaged.isEmpty)
         print("PASS second session leaves the first readable and verified",receiptA.chunks,"chunks")
 
-        for closing in ["","closing","offer.accepted"] {
+        for after in ["nothing","offer","closing","offer.accepted","light","reading","lost chunk"] {
             var old=header("Old run")
             old.duration=4;old.complete=true;old.startAcross=0.05
-            let recorder=try store.open(manifest(old))
+            let recorder=try store.open(manifest(old)),place=Calibration.path[9]
             samples(recorder,120)
-            if !closing.isEmpty {recorder.append(.event(Event(clock:5,name:closing)),at:5)}
+            recorder.append(.event(Event(clock:4,name:"end")),at:4)
+            switch after {
+            case "light": recorder.append(.light(Light(clock:5,index:9,x:place.x,y:place.y)),at:5)
+            case "reading": recorder.append(.reading(Raw(Reading(features:[0.1,0.1,0,0,0,0],depth:0.6,closed:false,mouth:0.1,brow:0.1,clock:5))),at:5)
+            case "nothing": break
+            default: recorder.append(.event(Event(clock:5,name:after=="lost chunk" ? "closing":after)),at:5)
+            }
             old.samples=(0..<120).map{Sample(t:Double($0)/30,point:nil,mouth:0.1,brow:0.1,yaw:0,pitch:0)}
             _=try recorder.sealNow(old)
             store.ended(old.id)
-            let sealed=try Data(contentsOf:store.layout(old.id).report)
-            let again=try store.load(old.id)
-            precondition(again.unchecked==closing.isEmpty && (again.at(2)?.across==0.4)==closing.isEmpty && again.at(2)?.point==nil,"an old run gets its measured positions back unless a closing check ran: \(closing)")
-            let kept=try Data(contentsOf:store.layout(old.id).report)
-            precondition(kept==sealed && store.receipt(old.id)?.damaged.isEmpty==true,"the sealed report is not rewritten")
+            let l=store.layout(old.id)
+            if after=="lost chunk" {
+                let last=try fm.contentsOfDirectory(atPath:l.chunks.path).compactMap{Int($0.split(separator:".")[0])}.max()!
+                try fm.removeItem(at:l.chunk(last))
+            }
+            let sealed=try Data(contentsOf:l.report),again=try store.load(old.id),back=["nothing","offer"].contains(after)
+            precondition(again.unchecked==back && (again.at(2)?.across==0.4)==back && again.at(2)?.point==nil,"an old run gets its measured positions back only when nothing was measured after the film: \(after)")
+            let kept=try Data(contentsOf:l.report)
+            precondition(kept==sealed,"the sealed report is not rewritten")
             try store.erase(old.id)
         }
         print("PASS positions an older version left in the journal come back, and never after a closing check")
@@ -267,7 +277,7 @@ import AVFoundation
         run.read(Reading(features:[0.1,0.1,0,0,0,0],depth:0.6,closed:false,mouth:0.1,brow:0.1))
         run.endMovie()
         precondition(run.phase == .done && run.issue==nil && run.receipt=="Saving")
-        precondition(!run.report.gaze && run.report.info.contains("No closing check"))
+        precondition(!run.report.gaze && run.report.info.contains(Screening.sparse))
         let deadline=Date().addingTimeInterval(5)
         while run.receipt=="Saving" && Date()<deadline {try await Task.sleep(for:.milliseconds(20))}
         precondition(run.receipt.hasPrefix("Saved and verified") && !run.receipt.contains("Transfer not queued"),run.receipt)

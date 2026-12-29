@@ -79,7 +79,7 @@ import AVFoundation
             precondition(saved.at(5)?.side==0.4 && (saved.at(5)?.point != nil)==full && saved.eyeSummary.contains("Not checked at the end"),"\(why): the replay shows them with a label: \(saved.eyeSummary)")
             precondition(saved.on==0 && saved.off==0 && saved.unknown==24,"\(why): totals stay unknown")
             let sent=try StudioPackage(report:saved,study:"S",cut:"C",site:"L",participant:"")
-            precondition(sent.bins.allSatisfy{$0.on==0 && $0.outside==0 && $0.unknown==$0.span && $0.x==nil && $0.y==nil && $0.across==nil},"\(why): the studio receives no unchecked position")
+            precondition(sent.bins.allSatisfy{$0.on==0 && $0.outside==0 && $0.unknown==$0.span && $0.x==nil && $0.y==nil && $0.side==nil},"\(why): the studio receives no unchecked position")
             run.home()
         }
         let passed=try watched(store)
@@ -122,16 +122,43 @@ import AVFoundation
         gone.warmup=gone.now-7
         gone.update()
         try await unchecked(gone,"walked away")
-        for (shift,why) in [(0.3,"stopped after a missed light"),(0,"stopped after a good light")] {
-            let run=try watched(store)
-            run.acceptCheck()
+        func part(_ run:Screening,lights:Int,x:Double=0,y:Double=0) {
             run.started=run.now-0.05
-            for i in 0..<9 {
-                let p=Calibration.path[9]
-                run.read(Reading(features:[(p.x+shift)*0.3,p.y*0.2,0,0,0,0],depth:0.6,closed:false,mouth:0.1,brow:0.1,clock:run.started+(0.5+Double(i)*0.045)*Calibration.step))
+            for n in 0..<lights {
+                for i in 0..<6 {
+                    let p=Calibration.path[9+n]
+                    run.read(Reading(features:[(p.x+x)*0.3,(p.y+y)*0.2,0,0,0,0],depth:0.6,closed:false,mouth:0.1,brow:0.1,clock:run.started+(Double(n)+0.5+Double(i)*0.045)*Calibration.step))
+                }
             }
-            run.stopCapture()
-            if shift==0 {try await unchecked(run,why)} else {try await unknown(run,why)}
+        }
+        for (count,x,y,why) in [(1,0.3,0.0,"stopped after a missed light"),(1,0,0.4,"stopped after a light missed up and down"),(1,0,0,"stopped after a good light"),(4,0,0,"stopped during the last light")] {
+            for skip in [false,true] {
+                let run=try watched(store)
+                run.acceptCheck()
+                part(run,lights:count,x:x,y:y)
+                precondition(run.canSkipCheck,"the guest can skip while the light moves")
+                if skip {run.skipCheck()} else {run.stopCapture()}
+                if x==0 && y==0 {try await unchecked(run,why)} else {try await unknown(run,why)}
+            }
+        }
+        for late in [false,true] {
+            let run=try make(store,diagnosticTest:true)
+            try run.record()
+            run.phase = .opening
+            lights(run,0)
+            run.readings=samples(24);run.elapsed=24
+            run.endMovie()
+            if late {
+                lights(run,9,shift:0.3)
+                precondition(run.phase == .closing && run.issue == .closing,"a failed check asks for another try")
+                run.retryCheck()
+            } else {part(run,lights:1,x:0.3)}
+            run.finish()
+            precondition(!run.report.placed && run.report.eyeStatus == .unknown,"a personal test remembers a missed light")
+            try await settle(run){run.receipt.hasPrefix("Saved and verified")}
+            let saved=try store.load(run.report.id)
+            precondition(!saved.placed && saved.samples.allSatisfy{$0.side==nil},"a missed check stays hidden after reopening")
+            run.home()
         }
         for accepted in [false,true] {
             let events:[(String,(Screening)->Void)]=[("camera failure",{$0.failure("The camera stopped.")}),("moved screen",{$0.geometryChanged()}),
@@ -156,7 +183,7 @@ import AVFoundation
             precondition(saved.sides && !saved.gaze && saved.on==0 && saved.unknown==24 && saved.samples.allSatisfy{$0.point==nil && $0.across==0.4},"no up or down position is saved")
             precondition(saved.at(5)?.point==nil && saved.smoothed(5)==nil && saved.smoothedSide(5)==0.4 && saved.horizontalTrack.compactMap{$0}.count>700,"replay has left and right only")
             let sent=try StudioPackage(report:saved,study:"S",cut:"C",site:"L",participant:"")
-            precondition(sent.bins.allSatisfy{$0.on==0 && $0.outside==0 && $0.unknown==$0.span && $0.x==nil && $0.y==nil && $0.across==0.4},"the studio receives left and right only")
+            precondition(sent.bins.allSatisfy{$0.on==0 && $0.outside==0 && $0.unknown==$0.span && $0.x==nil && $0.y==nil && $0.side == .middle},"the studio receives left and right only")
             var stale=saved
             stale.endAcross=0.13
             precondition(!stale.sides && stale.at(5)?.across==nil && stale.reviewed().samples.allSatisfy{$0.across==nil},"a failed left and right check hides the positions")

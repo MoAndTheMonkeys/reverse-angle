@@ -298,14 +298,21 @@ struct SessionStory:Equatable {
                 "Before the next guest, check the light, and that the camera points at the face.")
         }
         else if r.invalidated {return tell("Finished without eye tracking. "+r.info,"The whole film is kept, with face and movement measurements. "+fate,"If you need eye positions, run another viewer. Before the lights, wait until the face matches the outline.")}
-        return m?.camera==true && r.opened ? eyes(r,fate):nil
+        return m?.camera==true && r.opened ? eyes(r,fate,shared):nil
     }
-    private static func eyes(_ r:Report,_ fate:String)->SessionStory? {
+    private static func eyes(_ r:Report,_ fate:String,_ shared:Bool)->SessionStory? {
         let moves="Face and movement measurements of the whole film are kept. "+fate
+        func studio(_ words:String)->String {shared ? words+" ":""}
+        switch r.eyeStatus {
+        case .checked: return nil
+        case .leftRight: return SessionStory(happened:"Eye tracking gives left and right only.",kept:"The replay shows it. "+studio("The studio counts it.")+fate,next:"Nothing to do.")
+        case .unchecked,.leftRightUnchecked:
+            return SessionStory(happened:"The closing eye check was not finished.",kept:"The replay shows the eye positions, marked as not checked at the end. "+studio("The studio counts none of them.")+fate,next:"Ask the next guest to follow the last light. It takes 6 seconds.")
+        case .unknown,nil: break
+        }
         if r.info.contains(Screening.unmatched) {return SessionStory(happened:"The closing eye check missed, so eye positions are hidden.",kept:moves,next:"If you need eye positions, run another viewer. It can happen when the viewer changes position.")}
         if r.info.contains(Screening.sparse) {return SessionStory(happened:"The camera saw the eyes for less than 70% of the film, so eye positions are hidden.",kept:moves,next:"Before the next guest, check the light, and that nothing covers the eyes.")}
-        if r.info.contains("No closing check") {return SessionStory(happened:"The closing eye check did not run.",kept:"The replay shows the eye positions, marked as not checked at the end. The studio counts none of them. "+fate,next:"Ask the next guest to follow the last light. It takes 6 seconds.")}
-        if r.info.contains(Screening.sidesOnly) {return SessionStory(happened:"Eye tracking gives left and right only.",kept:"The replay and the studio show it. Up and down did not pass its check. "+fate,next:"Nothing to do.")}
+        if r.info.contains("No closing check") {return SessionStory(happened:"The closing eye check did not run.",kept:"Open the session to see whether the replay has eye positions. "+moves,next:"Ask the next guest to follow the last light. It takes 6 seconds.")}
         return nil
     }
 }

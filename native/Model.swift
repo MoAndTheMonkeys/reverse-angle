@@ -113,14 +113,13 @@ struct Calibration {
         }
         return errors.max()
     }
-    // The closing check may stop halfway. A light that was already missed by too much still counts against it.
-    func closingAcross()->Double? {
-        if let all=across() {return all}
-        let errors=Self.checks.compactMap{i->Double? in
-            let e=groups[i].compactMap(estimate).map{abs($0.x-Self.path[i].x)}
-            return e.count<4 ? nil:middle(e)
+    // The closing check may stop halfway. A light that was already missed still counts against it.
+    func missedCheck(full:Bool)->Bool {
+        Self.checks.contains{i in
+            let p=Self.path[i],points=groups[i].compactMap(estimate)
+            guard points.count>=4 else{return false}
+            return middle(points.map{abs($0.x-p.x)})>0.12 || full && middle(points.map{abs($0.y-p.y)})>0.16
         }
-        return errors.max().flatMap{Report.within($0) ? nil:$0}
     }
 }
 
@@ -141,6 +140,8 @@ struct Report:Codable,Identifiable {
     var endError:Double?
     var startAcross:Double?
     var endAcross:Double?
+    // Set when a closing check ran and was not passed, or stopped after a missed light. Only a later pass clears it.
+    var closingMissed:Bool?
     var invalidated=false
     var complete=false
     var samples=[Sample]() {didSet {support=nil;sideSupport=nil}}
@@ -151,10 +152,13 @@ struct Report:Codable,Identifiable {
     private var support:EyeTime?=nil
     private var sideSupport:EyeTime?=nil
     private var savedOn=0.0,savedOff=0.0,savedUnknown=0.0
+    enum EyeStatus:String,Codable {case checked,leftRight="left and right",unchecked,leftRightUnchecked="left and right, unchecked",unknown}
+    // Travels with every copy, so a list without samples and a reader of the JSON know what the positions are worth.
+    private(set) var eyeStatus:EyeStatus?
     enum CodingKeys:String,CodingKey {
-        case id,title,signature,streamID,series,made,camera,duration,aspect,startError,endError,startAcross,endAcross,invalidated,complete
+        case id,title,signature,streamID,series,made,camera,duration,aspect,startError,endError,startAcross,endAcross,closingMissed,invalidated,complete
         case samples,moments,recall,feeling,submitted,faceSeconds,info
-        case savedOn="on",savedOff="off",savedUnknown="unknown"
+        case savedOn="on",savedOff="off",savedUnknown="unknown",eyeStatus="eyes"
     }
     var faceSeconds=0.0
     var info=""
@@ -163,7 +167,7 @@ struct Report:Codable,Identifiable {
     }
     static let minimumCoverage=0.70
     static let tolerance=0.12
-    // On lights at known places, 8 of 10 moments fell within each reach alone, and 6 of 10 within both. See docs/DETAILS.md.
+    // On lights and faces at known places, 8 of 10 moments fell within each reach alone, and 6 of 10 within both. See docs/DETAILS.md.
     static let reach=Point(x:0.19,y:0.18)
     // A replay knows what comes next, so the middle of half a second around the moment steadies the mark without delay.
     static let steady=0.5
@@ -202,7 +206,7 @@ struct Report:Codable,Identifiable {
         let start=Self.within(startError),across=Self.within(startAcross)
         if start,Self.within(endError),let found=enough(full:true,checked:true) {return found}
         if across,Self.within(endAcross),let found=enough(full:false,checked:true) {return found}
-        guard endError==nil,endAcross==nil else{return nil}
+        guard endError==nil,endAcross==nil,closingMissed != true else{return nil}
         if start,let found=enough(full:true,checked:false) {return found}
         return across ? enough(full:false,checked:false):nil
     }
@@ -221,7 +225,7 @@ struct Report:Codable,Identifiable {
     var opened:Bool {Self.within(startError) || Self.within(startAcross)}
     // Reports saved before unchecked positions were kept hold none, while their journal still does.
     var lostUnchecked:Bool {
-        whole && endError==nil && endAcross==nil && opened
+        whole && endError==nil && endAcross==nil && closingMissed != true && opened
             && !samples.isEmpty && samples.allSatisfy{$0.side==nil}
     }
     func reviewed()->Report {
@@ -237,6 +241,7 @@ struct Report:Codable,Identifiable {
         }
         r.support=eyes.flatMap{$0.full ? $0.time:nil} ?? none
         r.sideSupport=eyes.flatMap{$0.full ? nil:$0.time} ?? none
+        r.eyeStatus=eyes.map{$0.full ? ($0.checked ? .checked:.unchecked):$0.checked ? .leftRight:.leftRightUnchecked} ?? .unknown
         r.savedOn=r.on;r.savedOff=r.off;r.savedUnknown=r.unknown
         return r
     }
@@ -1156,14 +1161,20 @@ private extension Sample {
         log("offer.accepted")
         startClosing()
     }
+    private func leaveClosing(){
+        guard phase == .closing,report.endError==nil,report.endAcross==nil else{return}
+        if issue == .closing || calibration.missedCheck(full:Report.within(report.startError)) {report.closingMissed=true}
+    }
+    var canSkipCheck:Bool {guestCheck && phase == .closing}
     func skipCheck(){
         guard guestCheck else{return}
-        if phase == .closing {report.endAcross=calibration.closingAcross()}
-        report.record(report.endAcross==nil ? Self.unchecked:Self.unmatched)
+        leaveClosing()
+        report.record(report.closingMissed==true ? Self.unmatched:Self.unchecked)
         finish()
     }
     func finish(){
         let diagnostic=diagnosticTest
+        leaveClosing()
         if captureStopped {
             stop()
         }else{
@@ -1290,15 +1301,16 @@ private extension Sample {
                 play()
             } else if phase == .closing && progress>=4 {
                 report.endError=calibration.check(aspect:report.aspect)
-                report.endAcross=calibration.closingAcross()
+                report.endAcross=calibration.across()
                 log("closing",report.endError)
                 log("closing.across",report.endAcross)
                 let full=Report.within(report.startError) && Report.within(report.endError)
+                report.closingMissed=full || Report.within(report.startAcross) && Report.within(report.endAcross) ? nil:true
                 if !full {
                     if Report.within(report.startAcross) && Report.within(report.endAcross) {report.record(Self.sidesOnly)}
                     else {
                         if prompt(.closing) {return}
-                        report.record(report.endError==nil && report.endAcross==nil ? Self.unchecked:Self.unmatched)
+                        report.record(Self.unmatched)
                     }
                 }
                 chime.play(.finished)

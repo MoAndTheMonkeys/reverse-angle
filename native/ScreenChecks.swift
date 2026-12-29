@@ -197,7 +197,7 @@ import Vision
         let signature=try identity(film),now=Date()
         let people=SampleStudy.sessions(signature:signature,made:now.addingTimeInterval(-86_400)).prefix(12).enumerated().map{i,p in
             var p=p
-            for k in p.bins.indices where i<9 {p.bins[k].across=(k/8)%3==0 ? 0.2:(k/8)%3==1 ? (i<7 ? 0.82:0.5):Double(i)/9}
+            for k in p.bins.indices where i<9 {p.bins[k].side=(k/8)%3==0 ? .left:(k/8)%3==1 ? (i<7 ? .right:.middle):i%2==0 ? .middle:.unclear}
             return p
         }
         var library=try AudienceLibrary(file:scratch.appendingPathComponent("sided/catalog.json"),now:now)
@@ -449,6 +449,10 @@ import Vision
             offered.report=Report(id:UUID(),title:"Synthetic",camera:"Synthetic")
             offered.phase = .offer;offered.warmup=offered.now-3
             try shoot(RoomView(run:offered),CGSize(width:width,height:760),"guest-offer-\(Int(width))",output)
+            let following=Screening(store:nil)
+            following.consent=true;following.report=Report(id:UUID(),title:"Synthetic",camera:"Synthetic")
+            following.phase = .closing;following.started=following.now
+            try shoot(RoomView(run:following),CGSize(width:width,height:760),"guest-closing-\(Int(width))",output)
         }
         for (name,pose,seat) in [("centre",Pose.centre,HeadPlace(x:1.2)),("closer",.centre,HeadPlace(near:0.6)),("left",.left,HeadPlace()),("hold",.right,HeadPlace(turn:15))] {
             var placement=Placement(pose)
@@ -471,6 +475,8 @@ import Vision
         precondition(["Sample","Start as the viewer","Unlock past runs"].allSatisfy{want in tools.contains{$0.contains(want)}},"past runs stay locked: \(tools)")
         let offer=try words("guest-offer-1050",output)
         precondition(["Start now","Skip and finish","MEASURING","in 9 seconds"].allSatisfy{want in offer.contains{$0.contains(want)}},"the offer shows both answers and that recording continues: \(offer)")
+        let light=try words("guest-closing-1050",output)
+        precondition(["CLOSING CHECK","Skip and finish"].allSatisfy{want in light.contains{$0.contains(want)}},"the guest can skip while the light moves: \(light)")
         let guest=try words("guest-home-1050",output),bye=try words("done-saved-1050",output)
         let desk=TransferDesk(pairing:PairingDesk(.sender,load:{throw EnrollmentError.notBound}),courier:DeliveryCourier(store:SessionStore(root:FileManager.default.temporaryDirectory.appendingPathComponent("door-"+UUID().uuidString),reserve:0)))
         for width in [760.0,960] {try shoot(OperatorView(run:home,desk:desk,close:{}),CGSize(width:width,height:820),"operator-top-\(Int(width))",output)}

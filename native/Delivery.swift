@@ -1,6 +1,24 @@
 import Foundation
 import CryptoKit
 
+// The part of the picture a viewer's eyes were on for most of the measured time of one second.
+enum StudioSide:String,Codable {
+    case left,middle,right,outside,unclear
+    init(_ side:Report.Side) {
+        switch side {
+        case .left:self = .left
+        case .middle:self = .middle
+        case .right:self = .right
+        case .outside:self = .outside
+        case .between,.unseen:self = .unclear
+        }
+    }
+    static func most(_ held:[StudioSide:Double],of span:Double)->StudioSide? {
+        let total=held.values.reduce(0,+)
+        guard total>=span/2-1e-6,total>0 else {return nil}
+        return held.first{$0.key != .unclear && $0.value>total/2+1e-6}?.key ?? .unclear
+    }
+}
 struct StudioBin:Codable {
     var second:Int
     var span:Double
@@ -10,15 +28,15 @@ struct StudioBin:Codable {
     var face:Double
     var x:Double?
     var y:Double?
-    // Left to right only, from a run whose up and down did not pass. An older studio refuses a package that carries it.
-    var across:Double?
+    // An older studio refuses a package that carries it.
+    var side:StudioSide?
     var headTurn:Bool
     var mouthChange:Bool
     var movementTested:Bool?
     init(second:Int,span:Double,on:Double=0,outside:Double=0,unknown:Double=0,face:Double=0,
-         x:Double?=nil,y:Double?=nil,across:Double?=nil,headTurn:Bool=false,mouthChange:Bool=false,movementTested:Bool?=nil) {
+         x:Double?=nil,y:Double?=nil,side:StudioSide?=nil,headTurn:Bool=false,mouthChange:Bool=false,movementTested:Bool?=nil) {
         self.second=second;self.span=span;self.on=on;self.outside=outside;self.unknown=unknown
-        self.face=face;self.x=x;self.y=y;self.across=across;self.headTurn=headTurn;self.mouthChange=mouthChange;self.movementTested=movementTested
+        self.face=face;self.x=x;self.y=y;self.side=side;self.headTurn=headTurn;self.mouthChange=mouthChange;self.movementTested=movementTested
     }
 }
 
@@ -334,8 +352,7 @@ enum DeliveryWriter {
                   values.allSatisfy({$0.isFinite && $0>=0}),
                   abs(b.on+b.outside+b.unknown-b.span)<=tolerance,b.face<=b.span+tolerance,
                   (b.x==nil)==(b.y==nil),
-                  b.across==nil || b.x==nil && b.on==0 && b.outside==0,
-                  [b.x,b.y,b.across].compactMap({$0}).allSatisfy({(0...1).contains($0)}),
+                  [b.x,b.y].compactMap({$0}).allSatisfy({(0...1).contains($0)}),
                   b.x==nil || b.on>0 else{throw DeliveryError.invalidPackage("bin \(k)")}
         }
     }
@@ -479,19 +496,20 @@ extension StudioPackage {
         let count=Int(ceil(duration))
         let gaze=report.gaze
         let samples=report.samples.filter{$0.t.isFinite && $0.t>=0 && $0.t<duration}.sorted{$0.t<$1.t}
-        var on=[Double](repeating:0,count:count),outside=on,face=on,sumX=on,sumY=on,sided=on,sumAcross=on
+        var on=[Double](repeating:0,count:count),outside=on,face=on,sumX=on,sumY=on
+        var held=[[StudioSide:Double]](repeating:[:],count:count)
         var tracked=[[Sample]](repeating:[],count:count)
         for (i,s) in samples.enumerated() {
             let end=s.t+ra_sample_duration(s.t,i+1<samples.count ? samples[i+1].t:duration)
             let point=gaze ? s.point.flatMap{$0.x.isFinite && $0.y.isFinite ? $0:nil}:nil
-            let across=report.sides ? s.side.flatMap{(0...1).contains($0) ? $0:nil}:nil
+            let side:StudioSide?=point.map{$0.near ? StudioSide(Report.Side($0.x)):.outside} ?? (report.sides ? s.side.map{StudioSide(Report.Side($0))}:nil)
             if s.yaw != nil {tracked[min(count-1,Int(s.t))].append(s)}
             var a=s.t
             while a<end {
                 let k=min(count-1,Int(a))
                 let b=min(end,Double(k+1))
                 if s.yaw != nil {face[k]+=b-a}
-                if let across {sided[k]+=b-a;sumAcross[k]+=across*(b-a)}
+                if let side {held[k][side,default:0]+=b-a}
                 if let p=point {
                     if p.inside {on[k]+=b-a;sumX[k]+=p.x*(b-a);sumY[k]+=p.y*(b-a)}
                     else {outside[k]+=b-a}
@@ -509,7 +527,7 @@ extension StudioPackage {
                 bin.x=DeliveryWriter.rounded(min(1,max(0,sumX[k]/on[k])),3)
                 bin.y=DeliveryWriter.rounded(min(1,max(0,sumY[k]/on[k])),3)
             }
-            if sided[k]>0 {bin.across=DeliveryWriter.rounded(min(1,max(0,sumAcross[k]/sided[k])),3)}
+            bin.side=StudioSide.most(held[k],of:span)
             let prior=(max(0,k-3)..<k).map{tracked[$0]}
             let tested=k>=3 && (prior+[tracked[k]]).allSatisfy{$0.count>=5 && $0.filter{$0.mouth != nil}.count>=5}
             bin.movementTested=tested

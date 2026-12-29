@@ -7,7 +7,7 @@ enum Lane:String {
         switch self {case .mouth,.head:return 56;case .face:return 26;case .eyes,.sides:return 40}
     }
     var movement:Movement? {self == .mouth ? .mouth:self == .head ? .head:nil}
-    func reading(_ s:AudienceSecond?,_ minimum:Int)->String {
+    func reading(_ s:AudienceSecond?,_ minimum:Int,whole:Bool=true)->String {
         guard let s,s.eligible>0 else {return "Not playing"}
         let few="Too few people"
         func moved(_ share:Double?)->String {s.count(share).map{"\($0) of \(s.tested)"} ?? (s.tested==0 ? "Not measured":few)}
@@ -16,7 +16,7 @@ enum Lane:String {
         case .head:return moved(s.headTurn)
         case .face:return s.face.map{"\(Int(($0*100).rounded()))%"} ?? few
         case .eyes:return s.on.map{"\(Int(($0*100).rounded()))% on picture"} ?? (s.suppressed || s.measured>0 ? few:"Not measured")
-        case .sides:return s.side?.words ?? (s.sided==0 ? "Not measured":s.sided<minimum ? few:"No shared side")
+        case .sides:return !whole ? "Whole audience only":s.side?.words ?? (s.sided==0 ? "Not measured":s.sided<minimum ? few:"No shared side")
         }
     }
 }
@@ -195,10 +195,10 @@ struct LaneStack:View {
                     ForEach(lanes,id:\.self){lane in
                         VStack(alignment:.leading,spacing:1) {
                             if lane.height<30 {
-                                Text(lane.rawValue+" "+lane.reading(second,summary.minimum)).font(.caption2).lineLimit(1).minimumScaleFactor(0.8)
+                                Text(lane.rawValue+" "+lane.reading(second,summary.minimum,whole:summary.whole)).font(.caption2).lineLimit(1).minimumScaleFactor(0.8)
                             } else {
                                 Text(lane.rawValue).font(.caption.weight(.semibold))
-                                Text(lane.reading(second,summary.minimum)).font(.caption).foregroundStyle(.secondary)
+                                Text(lane.reading(second,summary.minimum,whole:summary.whole)).font(.caption).foregroundStyle(.secondary)
                             }
                         }.monospacedDigit().frame(width:Self.names,height:lane.height,alignment:.leading)
                         .accessibilityElement(children:.combine)
@@ -361,7 +361,7 @@ extension StudioView {
         var out="Full height is every tested viewer. Gold: more moved together than chance explains. Dark: fewer than \(summary.minimum) viewers."
         if span>480 {out+=" Where a column covers several seconds, it shows the highest second, or the lowest for face visible."}
         if summary.measured {out+=" Eye position: gold is on picture, mint is outside, grey is unknown."}
-        if summary.sided {out+=" Left to right: the top row is the left of the picture, the bottom row the right. Gold is the part more than half of the measured viewers shared."}
+        if summary.sided {out+=" Left to right: the top row is the left of the picture, the bottom row the right. Gold is the part more than half of the measured viewers shared. It is hidden while sites or dates are filtered."}
         return out
     }
     @ViewBuilder func moments(tight:Bool)->some View {

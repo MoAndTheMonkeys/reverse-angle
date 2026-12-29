@@ -43,7 +43,7 @@ import Foundation
         var jumpy=report
         jumpy.endError=0.04
         for i in jumpy.samples.indices {jumpy.samples[i].point=Point(x:(i<30 ? 0.2:0.8)+(i%2==0 ? 0.03:-0.03),y:0.5)}
-        jumpy.samples[15].point=Point(x:0.9,y:0.9)
+        for i in 15...16 {jumpy.samples[i].point=Point(x:0.9,y:0.9)}
         jumpy.analyze()
         let still=(5..<27).compactMap{jumpy.smoothed(Double($0)/10)?.x}
         precondition(still.count==22 && still.max()!-still.min()!<0.061 && still.max()!<0.24,"one stray reading does not move the mark")
