@@ -134,6 +134,9 @@ struct StudioReview {
     private var unread:String?
     private var landing=0
     private var stopping:Double?
+    // Stretches of the film still to play in a row, first one next.
+    private var ahead:[ClosedRange<Double>]=[]
+    @Published private(set) var showing=false
     private let draftFile:URL
     private var drafts:[String:StudioDraft]
     private var restoring=false
@@ -264,6 +267,7 @@ struct StudioReview {
         revision+=1
     }
     private func forgetReactions() {
+        if showing {release()}
         reactionTask?.cancel()
         reactionTask=nil
         reactionKey=nil
@@ -470,7 +474,7 @@ struct StudioReview {
         changes.ask(nil)
     }
     func seek(_ t:Double) {
-        stopping=nil
+        release()
         time=held(t.isFinite ? max(0,t,clock.seconds(clock.frame(at:t))):0)
         guard player.currentItem != nil else {return}
         landing+=1
@@ -483,7 +487,9 @@ struct StudioReview {
     private func passed(_ t:Double) {
         guard landing==0 else {return}
         time=held(t)
-        if let end=stopping,t>=end {stopping=nil;player.pause()}
+        guard let end=stopping,t>=end else {return}
+        guard !ahead.isEmpty else {release();player.pause();return}
+        play(ahead)
     }
     func watch(from t:Double,to end:Double) {
         seek(t)
@@ -491,9 +497,22 @@ struct StudioReview {
         stopping=end
         player.play()
     }
-    func watch(_ m:SharedMoment) {watch(from:m.cue,to:Double(m.end+1)+3)}
+    func watch(_ moments:[SharedMoment]) {
+        guard master != nil else {return}
+        play(moments.map(\.stretch).sorted{$0.lowerBound<$1.lowerBound}.reduce(into:[]) {out,next in
+            guard let last=out.last,next.lowerBound<=last.upperBound else {out.append(next);return}
+            out[out.count-1]=last.lowerBound...max(last.upperBound,next.upperBound)
+        })
+    }
+    private func play(_ stretches:[ClosedRange<Double>]) {
+        guard let next=stretches.first else {return}
+        watch(from:next.lowerBound,to:max(next.lowerBound,held(next.upperBound)))
+        ahead=Array(stretches.dropFirst())
+        showing=true
+    }
+    func watch(_ m:SharedMoment) {watch(from:m.stretch.lowerBound,to:m.stretch.upperBound)}
     func toggle() {
-        stopping=nil
+        if !showing {stopping=nil}
         guard player.rate==0 else {player.pause();return}
         if duration>0 && time>=lastFrame {seek(0)}
         player.play()
@@ -599,7 +618,7 @@ struct StudioReview {
         keepDraft()
         return true
     }
-    func release() {stopping=nil}
+    func release() {stopping=nil;ahead=[];showing=false}
     func use(_ clock:FilmClock?) {
         guard let master else {return}
         change(recalculating:false){try $0.keep(clock,master:master)}

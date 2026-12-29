@@ -34,6 +34,7 @@ struct SharedMoment:Identifiable,Equatable {
     var id:String {movement.rawValue+" \(start)"}
     var cue:Double {Double(max(0,start-ReactionRules.lead))}
     var seconds:ClosedRange<Int> {start...end}
+    var stretch:ClosedRange<Double> {cue...Double(end+1)+3}
     var excess:Double {Double(moved)-expected}
     private var usual:String {expected<0.5 ? "fewer than 1":"about \(Int(expected.rounded()))"}
     private var did:String {movement == .head ? "turned their heads":"changed mouth position"}
@@ -122,6 +123,7 @@ struct SharedReactions:Equatable {
     }
     var measured:Int {tested.filter{$0>=ReactionRules.minimum}.count}
     func next(after time:Double)->SharedMoment? {moments.first{$0.cue>time+0.5}}
+    func reached(_ time:Double)->Int {max(1,moments.count{$0.cue<=time+0.05})}
     func previous(before time:Double)->SharedMoment? {moments.last{$0.cue<time-0.5}}
 
     var reach:String? {
