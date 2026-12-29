@@ -86,6 +86,7 @@ struct DeveloperView:View {
     @ObservedObject var run:Screening
     @ObservedObject var gate:OperatorGate
     @ObservedObject var desk:RevealDesk
+    let begin:()->Void
     let watch:()->Void
     @State private var films=[Screening.Film]()
     var body:some View {
@@ -116,7 +117,18 @@ struct DeveloperView:View {
                         }.buttonStyle(.plain).accessibilityAddTraits(run.chosen(film) ? .isSelected:[])
                     }
                 }.panel()
-                Button(action:watch){Label("Start as the viewer",systemImage:"play.fill").font(.headline).padding(.horizontal,12).padding(.vertical,5)}.primary()
+                if !run.status.isEmpty {Text(run.status).foregroundStyle(gold).fixedSize(horizontal:false,vertical:true)}
+                HStack(spacing:16) {
+                    Button(action:begin){Label("Begin",systemImage:"play.fill").font(.headline).padding(.horizontal,12).padding(.vertical,5)}.primary()
+                    Button("Open the guest's page",action:watch).buttonStyle(.bordered).controlSize(.large)
+                }
+                VStack(alignment:.leading,spacing:12) {
+                    Text("RECORD ME").labelStyle()
+                    ForEach(Screening.OwnChoice.allCases) {choice in
+                        Toggle(isOn:Binding(get:{run.own.contains(choice)},set:{run.own(choice,$0)})) {Text(choice.rawValue).frame(maxWidth:.infinity,alignment:.leading)}.toggleStyle(.switch)
+                    }
+                    Text("Kept for your next test. Only for you: a guest gets their own page and chooses there.").font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                }.panel()
                 VStack(alignment:.leading,spacing:4) {
                     Text("PAST RUNS").labelStyle().padding(.bottom,8)
                     if !gate.open {
