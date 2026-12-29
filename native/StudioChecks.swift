@@ -356,6 +356,18 @@ import AVFoundation
         studio.player.pause()
         studio.watch(row);_=after.perform(.shuttle(0))
         check(!studio.showing && studio.player.rate==0,"K leaves the row")
+        var frozen=[Double]()
+        for to in stride(from:30.0,to:42,by:1) {
+            studio.watch(from:5,to:20)
+            try await settle(3){studio.time>5.2}
+            studio.watch(from:to,to:60)
+            for way in [0,1,1] {_=after.perform(.shuttle(way))}
+            check(studio.player.rate==2,"L twice doubles the speed")
+            try await settle(2){studio.time>to}
+            if studio.time<=to {frozen.append(to)}
+        }
+        check(frozen.isEmpty,"the film moves on after K, L, L during a jump: stuck at \(frozen)")
+        studio.player.pause()
         _=deck
         studio.close()
     }

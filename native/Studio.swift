@@ -479,8 +479,16 @@ struct StudioReview {
         guard player.currentItem != nil else {return}
         landing+=1
         player.seek(to:filmTime(time),toleranceBefore:.zero,toleranceAfter:.zero){[weak self] _ in
-            Task {@MainActor in self?.landing-=1}
+            Task {@MainActor in self?.landed()}
         }
+    }
+    // AVPlayer can report that it plays and stay on one frame when it was paused, started and sped up during a jump. Setting the speed again frees it.
+    private func landed() {
+        landing-=1
+        let speed=player.rate
+        guard landing==0,speed != 0 else {return}
+        player.rate=0
+        player.rate=speed
     }
     private var lastFrame:Double {let rate=timing?.steps ?? clock.rate;return rate.seconds(rate.last(duration))}
     private func held(_ t:Double)->Double {duration>0 ? min(t,lastFrame):t}
