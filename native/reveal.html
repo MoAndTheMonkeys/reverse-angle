@@ -115,7 +115,7 @@ function moments(rows,data,J){
 const $=i=>document.getElementById(i),Q=new URLSearchParams(location.search),film=$('film'),over=$('over'),g=over.getContext('2d');
 const V=toRows(DATA.rows),J=judge(V,DATA),M=moments(V,DATA,J),END=DATA.duration,GAP=END/DATA.frames;
 const GOLD='240,193,112',BLUE='#7fd6ff',TEXT='#f5f2ea',MUTED='#b9bcbf',KNOWN=DATA.marks.length>0;
-const EX=.09,EY=.10,TX=.05,TY=.03; // ring reach: both axes
+const [EX,EY]=DATA.reach;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mid=a=>{a=[...a].sort((p,q)=>p-q);return a[a.length>>1]},pct=v=>v==null?'none':Math.round(v*100)+'%',clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 const levelAt=t=>(J.stretches.find(s=>t>=s.from&&t<s.to)||J.stretches[J.stretches.length-1]||{level:0}).level;
 const stillFor=t=>`frames/${String(clamp(Math.floor(t/GAP)+1,1,DATA.frames)).padStart(4,'0')}.jpg`;
@@ -139,7 +139,7 @@ const near=(a,b)=>Math.abs(a-b)<.02,edges=CUTS.filter(c=>!rows.some(r=>c>r.from+
 V.forEach((p,i)=>{const w=V.slice(Math.max(0,i-30),i+1).filter(q=>q.turn!=null),r=k=>Math.max(...w.map(q=>q[k]))-Math.min(...w.map(q=>q[k]));p.rough=w.length>1&&(r('turn')>5||r('nod')>5)||levelAt(p.t)===0});
 const real=edges.slice(0,-1).map((a,i)=>({a,b:edges[i+1]})).filter(s=>!cards.some(c=>near(c,s.a))&&s.b-s.a>.2);
 const shots=real.flatMap(s=>{const n=rows.some(r=>near(r.from,s.a))||s.b-s.a<6?1:Math.ceil((s.b-s.a)/4.5),d=(s.b-s.a)/n;return Array.from({length:n},(_,i)=>({a:s.a+i*d,b:s.a+(i+1)*d}))});
-const shotAt=t=>shots.find(s=>t>=s.a-.001&&t<s.b-.001),out=(x,y)=>x<-TX||x>1+TX||y<-TY||y>1+TY;
+const shotAt=t=>shots.find(s=>t>=s.a-.001&&t<s.b-.001),out=(x,y)=>x<-EX||x>1+EX||y<-EY||y>1+EY;
 function samples(a,b){const w=V.filter(p=>p.t>=a-.001&&p.t<b-.001);return w.map((p,i)=>{if(p.x==null)return{t:p.t,x:null};const n=[w[i-1],p,w[i+1]].filter(q=>q&&q.x!=null);return{t:p.t,x:mid(n.map(q=>q.x)),y:mid(n.map(q=>q.y)),rough:p.rough}})}
 function findStops(S){const r=[];let i=0;const fits=w=>{const X=w.map(p=>p.x),Y=w.map(p=>p.y);return Math.max(...X)-Math.min(...X)<.13&&Math.max(...Y)-Math.min(...Y)<.17};
   while(i<S.length){let j=i;while(j<S.length&&S[j].x!=null&&!out(S[j].x,S[j].y)&&fits(S.slice(i,j+1)))j++;
