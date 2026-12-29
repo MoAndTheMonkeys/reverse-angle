@@ -11,12 +11,21 @@ let paper=Color(red:0.065,green:0.083,blue:0.094)
 struct Mark:View {
     private static let night=Color(red:0x11/255,green:0x13/255,blue:0x1B/255),coral=Color(red:1,green:0x65/255,blue:0x69/255)
     private static let yellow=Color(red:1,green:0xD0/255,blue:0x70/255)
-    private static func disc(_ x:Double,_ y:Double,_ r:Double)->Path {Path(ellipseIn:CGRect(x:x-r,y:y-r,width:r*2,height:r*2))}
-    private static func box(_ x:Double,_ y:Double,_ w:Double,_ h:Double,_ r:Double)->Path {Path(roundedRect:CGRect(x:x,y:y,width:w,height:h),cornerRadius:r)}
-    private static let hump=Path {p in
-        p.move(to:CGPoint(x:162,y:100));p.addLine(to:CGPoint(x:185,y:54));p.addQuadCurve(to:CGPoint(x:194,y:48),control:CGPoint(x:188,y:48))
-        p.addLine(to:CGPoint(x:318,y:48));p.addQuadCurve(to:CGPoint(x:327,y:54),control:CGPoint(x:324,y:48))
-        p.addLine(to:CGPoint(x:350,y:100));p.closeSubpath()
+    private static let camera:[[(Double,Double)]]=[
+        [(166,110),(184,52),(328,52),(346,110)],[(64,102),(448,102),(448,318),(64,318)],
+        [(70,166),(28,182),(28,234),(70,250)],[(442,166),(484,182),(484,234),(442,250)]
+    ]
+    private static let lens:[(Double,Double)]=(0..<8).map {k in
+        let turn=Double.pi*(0.125+Double(k)*0.25)
+        return (256+82*cos(turn),210+82*sin(turn))
+    }
+    private static func shape(_ corners:[(Double,Double)],_ radius:Double)->Path {
+        let p=corners.map {CGPoint(x:$0.0,y:$0.1)}
+        return Path {path in
+            path.move(to:CGPoint(x:(p[0].x+p[p.count-1].x)/2,y:(p[0].y+p[p.count-1].y)/2))
+            for k in p.indices {path.addArc(tangent1End:p[k],tangent2End:p[(k+1)%p.count],radius:radius)}
+            path.closeSubpath()
+        }
     }
     private static func viewer(_ x:Double)->Path {
         Path {p in
@@ -25,15 +34,36 @@ struct Mark:View {
             p.addLine(to:CGPoint(x:x-46,y:448));p.addQuadCurve(to:CGPoint(x:x-60,y:434),control:CGPoint(x:x-60,y:448));p.closeSubpath()
         }
     }
+    @Environment(\.accessibilityReduceMotion) private var calm
+    @State private var look=CGSize.zero
+    @State private var open=1.0
     var body:some View {
-        Canvas {c,size in
-            c.scaleBy(x:size.width/512,y:size.height/512)
-            c.fill(Self.box(0,0,512,512,112),with:.color(Self.night))
-            for shape in [Self.hump,Self.box(64,98,384,220,36),Self.disc(66,206,38),Self.disc(446,206,38),Self.viewer(124),Self.viewer(256),Self.viewer(388)] {
-                c.fill(shape,with:.color(Self.coral))
+        GeometryReader {g in
+            let k=g.size.width/512
+            ZStack(alignment:.topLeading) {
+                Canvas {c,_ in
+                    c.scaleBy(x:k,y:k)
+                    c.fill(Path(roundedRect:CGRect(x:0,y:0,width:512,height:512),cornerRadius:112),with:.color(Self.night))
+                    for (corners,radius) in zip(Self.camera,[7.0,8,6,6]) {c.fill(Self.shape(corners,radius),with:.color(Self.coral))}
+                    for x in [124.0,256,388] {c.fill(Self.viewer(x),with:.color(Self.coral))}
+                    c.fill(Self.shape(Self.lens,5),with:.color(Self.night))
+                }
+                Circle().fill(Self.yellow).frame(width:74*k,height:74*k).scaleEffect(y:open)
+                    .position(x:(275+look.width)*k,y:(197+look.height)*k)
             }
-            c.fill(Self.disc(256,208,74),with:.color(Self.night))
-            c.fill(Self.disc(276.35,193.94,37),with:.color(Self.yellow))
+        }
+        .task {await glance()}
+    }
+    /// The eye checks the three viewers below it, looks back up and blinks, once.
+    private func glance() async {
+        guard !calm else{return}
+        for (x,y,pause) in [(-38.0,20.0,0.44),(-19,30,0.64),(0,20,0.64),(0,0,0.72)] {
+            do {try await Task.sleep(for:.seconds(pause))} catch {return}
+            withAnimation(.timingCurve(0.3,0.9,0.3,1,duration:0.28)) {look=CGSize(width:x,height:y)}
+        }
+        for lid in [0.14,1] {
+            do {try await Task.sleep(for:.seconds(lid<1 ? 0.84:0.12))} catch {return}
+            withAnimation(.linear(duration:0.12)) {open=lid}
         }
     }
 }

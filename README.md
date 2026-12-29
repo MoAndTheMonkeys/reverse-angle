@@ -1,7 +1,9 @@
 <h1>
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
-  <img src="docs/images/logo-light.svg" alt="Reverse Angle: a camera with one eye, above three people of its audience" width="520">
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/logo-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark-animated.svg">
+  <img src="docs/images/logo-light-animated.svg" alt="Reverse Angle: a camera with one eye, above three people of its audience" width="520">
 </picture>
 </h1>
 
