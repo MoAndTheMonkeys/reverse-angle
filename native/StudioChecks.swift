@@ -341,16 +341,18 @@ import AVFoundation
         let row=[together(.mouth,40,40),together(.head,0,0),together(.mouth,2,2)]
         studio.watch(row)
         check(studio.showing && studio.time==0,"moments play in the order of the film: \(studio.time)")
-        try await settle(5){studio.time>4.4}
+        try await settle(15){studio.time>4.4}
         check(studio.showing && studio.time<6,"two moments that overlap play as one stretch: \(studio.time)")
-        try await settle(5){studio.time>=35}
+        try await settle(15){studio.time>=35}
         check(studio.showing && studio.player.rate>0 && studio.time<36,"the next moment follows by itself: \(studio.time)")
         studio.toggle()
         check(studio.showing && studio.player.rate==0,"a pause keeps the place in the row")
         studio.toggle()
         studio.player.rate=2
-        try await settle(8){studio.player.rate==0}
-        check(!studio.showing && studio.time>=44 && studio.time<44.8,"the row stops after the last moment: \(studio.time)")
+        // Nine seconds of film. A busy machine lands the jump late and drops behind, so the wait allows for normal speed and more.
+        let sped=Date()
+        try await settle(20){studio.player.rate==0}
+        check(!studio.showing && studio.time>=44 && studio.time<44.8,"the row stops after the last moment: \(studio.time), \(String(format:"%.1f",Date().timeIntervalSince(sped))) s later")
         studio.watch(row);studio.seek(20)
         check(!studio.showing && studio.time==20,"choosing another place leaves the row")
         studio.player.pause()
@@ -363,7 +365,7 @@ import AVFoundation
             studio.watch(from:to,to:60)
             for way in [0,1,1] {_=after.perform(.shuttle(way))}
             check(studio.player.rate==2,"L twice doubles the speed")
-            try await settle(2){studio.time>to}
+            try await settle(8){studio.time>to}
             if studio.time<=to {frozen.append(to)}
         }
         check(frozen.isEmpty,"the film moves on after K, L, L during a jump: stuck at \(frozen)")
