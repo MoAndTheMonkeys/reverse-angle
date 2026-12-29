@@ -273,8 +273,8 @@ struct MediaChecks {
 
     static func boundsTheQueue(_ dir:URL) async throws {
         let recorder=try MediaRecorder(directory:dir,video:true,audio:false,limits:.init(segment:60,pending:2,start:1,keep:1),space:plenty)
-        for i in 0..<300 {recorder.append(frame(i,videoTime(i)),.video)}
-        recorder.append(frame(0,videoTime(0)),.video)
+        // The queue holds two, so the late frame gets in behind the first one on a machine of any speed.
+        for i in [1,0]+Array(2..<301) {recorder.append(frame(i,videoTime(i)),.video)}
         let result=await finish(recorder)
         check((try? result.get()) != nil,"drops alone do not fail the run")
         let m=try MediaManifest.read(dir)
