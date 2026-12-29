@@ -291,6 +291,27 @@ import CryptoKit
             let row=csv.components(separatedBy:"\r\n")[1].components(separatedBy:",")
             precondition(Array(row[11...15]) == (valid ? ["100.0","100.0","0.0","0.0",""]:["","","","100.0",""]))
         }
+        var side=report(id:UUID())
+        side.startError=nil;side.endError=nil;side.startAcross=0.05;side.endAcross=0.06
+        for i in side.samples.indices {side.samples[i].point=Point(x:side.samples[i].t<9 ? 0.2:1.3,y:0.5)}
+        side.analyze()
+        try DeliveryWriter.enqueue(report:side,study:"S",cut:"sides",site:"L",participant:"",folder:root.appendingPathComponent("sides"))
+        let crossed=try DeliveryWriter.read(root.appendingPathComponent("sides/delivery.reverse"))
+        precondition(crossed.bins.prefix(9).allSatisfy{$0.across==0.2 && $0.x==nil && $0.unknown==$0.span} && crossed.bins.dropFirst(9).allSatisfy{$0.across==nil},"left to right crosses alone, and only from inside the picture")
+        let bare=String(decoding:try Canonical.encode(StudioPackage(report:report(),study:"S",cut:"C",site:"L",participant:"")),as:UTF8.self)
+        precondition(!bare.contains("across"),"a run with full positions writes the same package as before")
+        for (on,x) in [(1.0,nil),(0.0,0.3),(0.0,nil)] as [(Double,Double?)] {
+            var bad=crossed
+            bad.retention = .indefinite
+            if on==1 {for k in bad.bins.indices {bad.bins[k].on=1;bad.bins[k].unknown=0}}
+            bad.bins[0].x=x;bad.bins[0].y=x
+            if on==0 && x==nil {bad.bins[0].across=1.2}
+            expectThrow(DeliveryError.invalidPackage("bin 0"),"left to right beside a full position, or outside the picture") {
+                let url=root.appendingPathComponent("bad.reverse")
+                try Canonical.encode(Legacy(format:DeliveryWriter.format,version:DeliveryWriter.version,sha256:DeliveryWriter.digest(Canonical.encode(bad)),package:bad)).write(to:url)
+                _=try DeliveryWriter.read(url)
+            }
+        }
         var old=try StudioPackage(report:report(),study:"S",cut:"old",site:"L",participant:"")
         old.retention = .indefinite
         old.bins=(0..<12).map{StudioBin(second:$0,span:1,on:0.2,unknown:0.8,face:1,x:0.3,y:0.5)}

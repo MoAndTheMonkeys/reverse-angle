@@ -237,8 +237,9 @@ struct StudioView:View {
                     ZStack {
                         Color.black
                         MovieSurface(player:studio.player)
-                        if !studio.clean,let summary=studio.summary,summary.overlay,let second=summary.at(studio.time),let cells=second.cells {
-                            heat(cells,second,frame)
+                        if !studio.clean,let summary=studio.summary,summary.overlay,let second=summary.at(studio.time) {
+                            if let cells=second.cells {heat(cells,second,frame)}
+                            else if let shared=second.side {third(shared,frame)}
                         }
                     }
                 }.frame(width:room.film.width,height:room.film.height).clipShape(RoundedRectangle(cornerRadius:14))
@@ -298,6 +299,16 @@ struct StudioView:View {
     func keepNote() {
         studio.add()
         noting = !studio.draft.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty
+    }
+    func third(_ shared:SharedSide,_ frame:CGRect)->some View {
+        let w=frame.width/3,column=shared.side == .left ? 0.0:shared.side == .middle ? 1:2
+        return Rectangle().fill(gold.opacity(0.4*Double(shared.viewers)/Double(shared.of)))
+            .overlay(alignment:.bottom) {
+                Text("\(shared.viewers) of \(shared.of)").font(.callout.bold()).foregroundStyle(.white)
+                    .padding(.horizontal,8).padding(.vertical,3).background(.black.opacity(0.7),in:Capsule()).padding(.bottom,10)
+            }
+            .frame(width:w,height:frame.height).position(x:frame.minX+(column+0.5)*w,y:frame.midY)
+            .allowsHitTesting(false).accessibilityLabel("Eye position shared by \(shared.viewers) of \(shared.of) viewers: "+shared.side.rawValue)
     }
     func heat(_ cells:[Int],_ second:AudienceSecond,_ frame:CGRect)->some View {
         let n=AudienceSecond.grid,w=frame.width/Double(n),h=frame.height/Double(n)

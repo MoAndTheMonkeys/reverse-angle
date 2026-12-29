@@ -2,9 +2,9 @@
 import SwiftUI
 
 enum Lane:String {
-    case mouth="Mouth changes",head="Head turns",face="Face visible",eyes="Eye position"
+    case mouth="Mouth changes",head="Head turns",face="Face visible",eyes="Eye position",sides="Left to right"
     var height:Double {
-        switch self {case .mouth,.head:return 56;case .face:return 26;case .eyes:return 40}
+        switch self {case .mouth,.head:return 56;case .face:return 26;case .eyes,.sides:return 40}
     }
     var movement:Movement? {self == .mouth ? .mouth:self == .head ? .head:nil}
     func reading(_ s:AudienceSecond?,_ minimum:Int)->String {
@@ -16,6 +16,7 @@ enum Lane:String {
         case .head:return moved(s.headTurn)
         case .face:return s.face.map{"\(Int(($0*100).rounded()))%"} ?? few
         case .eyes:return s.on.map{"\(Int(($0*100).rounded()))% on picture"} ?? (s.suppressed || s.measured>0 ? few:"Not measured")
+        case .sides:return s.side?.words ?? (s.sided==0 ? "Not measured":s.sided<minimum ? few:"No shared side")
         }
     }
 }
@@ -157,6 +158,13 @@ struct LaneCanvas:View,Equatable {
                     guard c.value != nil,on[i].value != nil || !summary.seconds[c.seconds].contains(where:{$0.measured>0}) else {continue}
                     let a=on[i].value ?? 0,b=a+(outside[i].value ?? 0)
                     bar(c,0,a,gold);bar(c,a,b,mint);bar(c,b,1,.gray.opacity(0.45))
+                }
+            case .sides:
+                for row in [1.0,2] {ctx.fill(Path(CGRect(x:0,y:size.height*row/3,width:size.width,height:1)),with:.color(.white.opacity(0.12)))}
+                for s in summary.seconds {
+                    guard let shared=s.side,Double(s.second+1)>=from,Double(s.second)<=from+span else {continue}
+                    let row=shared.side == .left ? 0.0:shared.side == .middle ? 1:2
+                    ctx.fill(Path(CGRect(x:(Double(s.second)-from)*w,y:size.height*row/3,width:max(1,w),height:size.height/3)),with:.color(gold.opacity(0.3+0.7*Double(shared.viewers)/Double(shared.of))))
                 }
             }
         }.background(.black.opacity(0.35)).clipped()
@@ -344,7 +352,7 @@ extension StudioView {
         let span=max(Double(summary.seconds.count),studio.duration,1)
         return VStack(alignment:.leading,spacing:8) {
             Text("AUDIENCE OVER TIME").labelStyle()
-            LaneStack(lanes:[.mouth,.head,.face]+(summary.measured ? [.eyes]:[]),summary:summary,reactions:studio.reactions,span:span,time:studio.time,clock:studio.clock,revision:studio.revision,seek:studio.seek,
+            LaneStack(lanes:[.mouth,.head,.face]+(summary.measured ? [.eyes]:[])+(summary.sided ? [.sides]:[]),summary:summary,reactions:studio.reactions,span:span,time:studio.time,clock:studio.clock,revision:studio.revision,seek:studio.seek,
                 scenes:studio.scenes.scenes,notes:studio.notes,zooms:true)
             Text(legend(summary,span)).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
         }
@@ -353,6 +361,7 @@ extension StudioView {
         var out="Full height is every tested viewer. Gold: more moved together than chance explains. Dark: fewer than \(summary.minimum) viewers."
         if span>480 {out+=" Where a column covers several seconds, it shows the highest second, or the lowest for face visible."}
         if summary.measured {out+=" Eye position: gold is on picture, mint is outside, grey is unknown."}
+        if summary.sided {out+=" Left to right: the top row is the left of the picture, the bottom row the right. Gold is the part more than half of the measured viewers shared."}
         return out
     }
     @ViewBuilder func moments(tight:Bool)->some View {

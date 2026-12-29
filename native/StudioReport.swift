@@ -306,7 +306,10 @@ struct ReportDraft {
     }
     private var eyes:String {
         let s=source.summary
-        guard s.measured else {return "Eye position. It is unknown for this whole audience, so the report cannot say where anyone looked."}
+        guard s.measured else {
+            if s.sided {return "Whether viewers looked at the picture. Only the left to right position of their eyes was measured."}
+            return "Eye position. It is unknown for this whole audience, so the report cannot say where anyone looked."
+        }
         let known=s.seconds.compactMap(\.unknown)
         guard !known.isEmpty else {return "Eye position. Too few viewers have it to show."}
         return "Eye position, for \(Int((known.reduce(0,+)/Double(known.count)*100).rounded()))% of playing time. Where it is known, it is an estimate."
