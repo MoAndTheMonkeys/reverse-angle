@@ -17,7 +17,7 @@ Reverse Angle was built in December 2026. This page keeps what each step changed
 | 29 December | The iPad saves the whole head and both eyes in space, so earlier recordings can be measured again when the method improves. |
 | 29 December | The eye check after the film starts by itself. Before, a guest who pressed nothing lost every eye position of the film. |
 | 29 December | A run without that check keeps its eye positions in the replay, marked "Not checked at the end". Runs recorded before today get theirs back. |
-| 29 December | The eye mark is as large as its usual error, and the replay says left, middle or right in words. Before, a small ring looked more exact than the camera is. |
+| 29 December | The eye mark now shows how far off it often is, and the replay says left, middle or right in words. Before, a small ring looked more exact than the camera is. |
 | 29 December | The eye mark no longer shakes with single readings. |
 | 29 December | The studio names the part of the picture an audience shared, also for viewers with left and right only. |
 | 29 December | The operator reads what happened to the eye positions of each run, and what to do next. |

@@ -163,7 +163,7 @@ struct Report:Codable,Identifiable {
     }
     static let minimumCoverage=0.70
     static let tolerance=0.12
-    // On lights at known places, 8 of 10 moments fell within this share of the picture. docs/DETAILS.md has the runs.
+    // On lights at known places, 8 of 10 moments fell within each reach alone, and 6 of 10 within both. See docs/DETAILS.md.
     static let reach=Point(x:0.19,y:0.18)
     // A replay knows what comes next, so the middle of half a second around the moment steadies the mark without delay.
     static let steady=0.5

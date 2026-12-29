@@ -29,7 +29,7 @@ A guest's eye positions count only when a check before the film and a 6-second c
 | The check after the film did not run | The position, marked "Not checked at the end" | Unknown |
 | A check failed, or too little was measured | Unknown | Unknown |
 
-**How exact it is.** The mark in the replay covers 19% of the picture's width and 18% of its height in each direction. In our first tests, with lights at known places, 8 of 10 moments fell inside it. The words left, middle and right were correct in 6 of 7 answers, and the app gives no answer close to the line between two parts. These tests had one viewer, on an iPad. They show how far off the app can be. They do not prove it for another person, another room or a Mac.
+**How exact it is.** The mark in the replay covers 19% of the picture's width and 18% of its height in each direction. In our first tests, with lights at known places, 6 of 10 moments fell inside it. The left to right band alone held 8 of 10. The words left, middle and right were correct in 6 of 7 answers, and the app gives no answer close to the line between two parts. These tests had one viewer, on an iPad. They show how far off the app can be. They do not prove it for another person, another room or a Mac.
 
 **Steadiness.** The mark is the middle value of half a second around the moment, so a single stray reading does not move it. A glance shorter than about a quarter of a second does not show.
 
