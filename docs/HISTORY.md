@@ -20,6 +20,7 @@ Reverse Angle was built in December 2026. This page keeps what each step changed
 | 29 December | The eye mark now shows how far off it often is, and the replay says left, middle or right in words. Before, a small ring looked more exact than the camera is. |
 | 29 December | The eye mark no longer shakes with single readings. |
 | 29 December | The studio names the part of the picture a whole audience shared, also for viewers with left and right only. Places on the picture are no longer shown for a filtered audience, so nobody can be found by comparing two views. Update the studio before the screening devices: an older studio refuses results with eye positions. |
+| 29 December | One button in the studio plays every shared moment in a row. |
 | 29 December | The operator reads what happened to the eye positions of each run, and what to do next. |
 
 ## Left out on purpose
