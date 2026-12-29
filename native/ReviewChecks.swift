@@ -35,8 +35,10 @@ import Foundation
         guided.analyze()
         let track=guided.horizontalTrack
         precondition(track[10]==0.2 && track[60]==nil && track[105]==nil && track[210]==0.9)
-        guided.endError=nil
+        guided.endError=0.5
         precondition(guided.horizontalTrack.isEmpty,"a stale track must not survive a failed check")
+        guided.endError=nil
+        precondition(guided.horizontalTrack.count==track.count && guided.eyeSummary.hasPrefix("Not checked at the end"),"a run without a closing check keeps its track, with a label")
         var sparse=report
         sparse.samples.removeAll{ $0.t>=3 && $0.t<3.9 }
         precondition(sparse.window(for:first).seconds.allSatisfy{$0.change==nil},"a sparse baseline cannot yield a measurement")

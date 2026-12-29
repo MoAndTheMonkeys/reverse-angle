@@ -38,14 +38,13 @@ struct ReviewWindow {
 }
 
 extension Report {
-    var placed:Bool {gaze || sides}
     var horizontalTrack:[Double?] {
         guard placed else{return []}
         let source=reviewed()
         let count=max(1,Int(min(1200,ceil(duration*30))))
         return (0..<count).map{i in
             let time=duration*(Double(i)+0.5)/Double(count)
-            if source.gaze {return source.smoothed(time).flatMap{$0.inside ? $0.x:nil}}
+            if source.pointed {return source.smoothed(time).flatMap{$0.inside ? $0.x:nil}}
             return source.smoothedSide(time).flatMap{(0...1).contains($0) ? $0:nil}
         }
     }
@@ -53,7 +52,10 @@ extension Report {
     var eyeSummary:String {
         if camera=="Off" {return "Eye tracking off"}
         if gaze {return String(format:"%.1f%% on picture",100*on/duration)}
-        if sides {return String(format:"Left and right only, %.1f%% of the film",100*sideSeconds/duration)}
+        if placed {
+            let limits=[pointed ? nil:"Left and right only",unchecked ? "Not checked at the end":nil].compactMap{$0}
+            return (limits+[String(format:"%.1f%% of the film",100*placedSeconds/duration)]).joined(separator:" · ")
+        }
         if !complete {return "Unknown · incomplete session"}
         if invalidated {return "Unknown · tracking invalidated"}
         if startError==nil {return "Unknown · no opening check"}

@@ -120,7 +120,7 @@ enum SampleStudy {
             report.samples.append(Sample(t:t,point:nil,mouth:lost ? nil:mouth,brow:lost ? nil:0,yaw:lost ? nil:yaw,pitch:lost ? nil:0))
             t+=1.0/30
         }
-        report.record("No closing check. Eye tracking unknown.")
+        report.record(Screening.unchecked)
         report.analyze()
         return report
     }

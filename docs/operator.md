@@ -2,7 +2,7 @@
 
 This is an early version. Rehearse with the bundled 24-second film before you invite anyone. The app has no hosted service: you supply the film, the devices and the shared folder.
 
-**What to expect.** Before the lights, the guest sees their own live picture in a ring and matches an outline. The picture is not kept. After 25 seconds the lights start anyway. Each light plays a soft note. A guest can leave when the film ends. Guests whose opening check passed get a 6-second closing check. It starts by itself 12 seconds after the film, and they can skip it. Eye positions count only when both checks pass. When only up and down fails, the review shows left to right as a band on the picture, and the studio shows eye position as unknown. A healthy video recording cannot replace them. Diagnostic mode always runs the closing check.
+**What to expect.** Before the lights, the guest sees their own live picture in a ring and matches an outline. The picture is not kept. After 25 seconds the lights start anyway. Each light plays a soft note. A guest can leave when the film ends. Guests whose opening check passed get a 6-second closing check. It starts by itself 12 seconds after the film, and they can skip it. Eye positions count only when both checks pass. When the closing check is skipped, the review still shows the measured positions, marked Not checked at the end, and the studio receives none of them. When a closing check fails, the positions stay hidden. When only up and down fails, the review shows left to right as a band on the picture, and the studio shows eye position as unknown. A healthy video recording cannot replace them. Diagnostic mode always runs the closing check.
 
 ## Prepare a screening
 

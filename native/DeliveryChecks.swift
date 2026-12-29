@@ -253,10 +253,12 @@ import CryptoKit
                 if kind=="no closing" {r.endError=nil}
                 var analyzed=r
                 analyzed.analyze()
-                precondition(valid ? analyzed.gaze:withheld(analyzed))
-                precondition(r.gaze==valid && (r.at(1)?.point != nil)==valid && (r.smoothed(1) != nil)==valid,"stale totals must not authorize replay")
+                let kept=kind=="no closing"
+                func judged(_ r:Report)->Bool {valid ? r.gaze:kept ? r.unchecked && !r.gaze && r.on==0 && r.off==0 && r.unknown==4:withheld(r)}
+                precondition(judged(analyzed))
+                precondition(r.gaze==valid && (r.at(1)?.point != nil)==(valid || kept) && (r.smoothed(1) != nil)==(valid || kept),"stale totals must not authorize replay")
                 let exported=try decoder.decode(Report.self,from:Export(r).bytes)
-                precondition(valid ? exported.gaze:withheld(exported),"private JSON filters provisional points")
+                precondition(judged(exported),"private JSON follows the replay")
                 let rec=try store.open(Manifest(id:r.id,camera:true,header:r))
                 rec.append(.sample(r.samples[0]),at:0)
                 _=try rec.sealNow(r)
@@ -264,7 +266,7 @@ import CryptoKit
                 let layout=store.layout(r.id)
                 let sealed=try JSONDecoder().decode(Report.self,from:Data(contentsOf:layout.report))
                 let loaded=try SessionStore(root:store.root).load(r.id)
-                precondition(valid ? loaded.gaze && sealed.gaze:withheld(loaded) && withheld(sealed))
+                precondition(judged(loaded) && judged(sealed))
                 guard case .sample(let raw)?=layout.read().entries.first else {preconditionFailure("private input lost")}
                 precondition(raw.point != nil && store.receipt(r.id)?.damaged.isEmpty==true)
                 try DeliveryWriter.enqueue(report:r,study:"S",cut:kind,site:"L",participant:"",folder:layout.folder)
