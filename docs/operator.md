@@ -46,7 +46,7 @@ Open the studio’s original movie. For a changed version, choose Match by sound
 
 **See who is counted.** The line under the film’s name says how many people and anonymous sessions are counted, out of every imported session. Who is counted lists the rest with a reason. Name each cut, study and site with the pencil beside it. A name is confirmed only when it matches the words typed on the screening device.
 
-**Find the moments.** Moved together lists each stretch where more viewers changed mouth position, or turned their heads, than their own usual movement explains. Click a row to play it from 5 seconds before to 3 seconds after. The film stays in view. A mouth change can be a laugh, a word or a yawn, so watch the scene before you decide. An empty list says whether nothing stood out, too few people were tested or nothing was measured.
+**Find the moments.** Moved together lists each stretch where more viewers changed mouth position, or turned their heads, than their own usual movement explains. Click a row to play it from 5 seconds before to 3 seconds after. With two or more moments, **Play all in a row** goes through them in the order of the film. Pause keeps your place. Stop, or a click anywhere on the timeline, ends it. The film stays in view. A mouth change can be a laugh, a word or a yawn, so watch the scene before you decide. An empty list says whether nothing stood out, too few people were tested or nothing was measured.
 
 **Read the timeline.** Full height is every tested viewer. Command = looks closer and Command 0 shows the whole film. Click a scene’s name to go to its start, or a note’s mark to go to its frame.
 

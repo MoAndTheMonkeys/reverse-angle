@@ -24,7 +24,7 @@ https://github.com/user-attachments/assets/84acb95c-9262-43a4-b38a-88aed5cba456
 
 ## Highlights
 
-- **Find the moments they shared.** The studio lists where more viewers moved together than chance explains.
+- **Find the moments they shared.** The studio lists where more viewers moved together than chance explains, and plays those moments in a row.
 - **Compare two cuts.** Show each cut to a different audience. See what changed, what was cut out, and where the evidence is not enough.
 - **Take notes to your edit.** Markers for Resolve, Avid, Premiere and Final Cut, plus a PDF report.
 - **Viewers choose.** Camera, microphone, analysis and sharing are separate choices, and all can be off.
