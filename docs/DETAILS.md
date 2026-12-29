@@ -24,14 +24,16 @@ A guest's eye positions count only when a check before the film and a 6-second c
 
 | What happened | Replay and private report | Studio |
 |---|---|---|
-| Both checks passed | The position | The position, for groups of five or more |
-| Only up and down failed | Left to right | The part of the picture that at least five viewers, and more than half, share |
-| The check after the film did not run | The position, marked "Not checked at the end" | Unknown |
-| A check failed, or too little was measured | Unknown | Unknown |
+| Both checks passed | The position | The position, for groups of five or more, and the shared part of the picture |
+| Only up and down failed | Left to right | The shared part of the picture |
+| The check after the film did not run, or stopped early without a missed light | The position, marked "Not checked at the end" | Unknown |
+| A check failed, a light was missed, or too little was measured | Unknown | Unknown |
 
-**How exact it is.** The mark in the replay covers 19% of the picture's width and 18% of its height in each direction. In our first tests, with lights at known places, 6 of 10 moments fell inside it. The left to right band alone held 8 of 10. The words left, middle and right were correct in 6 of 7 answers, and the app gives no answer close to the line between two parts. These tests had one viewer, on an iPad. They show how far off the app can be. They do not prove it for another person, another room or a Mac.
+The studio names the left, middle or right of the picture when at least five viewers, and more than half of those measured, were on it for most of a second. It does so only for the whole audience. With a filter on sites or dates it stays silent, because two filtered views could be subtracted to find one person.
 
-**Steadiness.** The mark is the middle value of half a second around the moment, so a single stray reading does not move it. A glance shorter than about a quarter of a second does not show.
+**How exact it is.** The mark in the replay covers 19% of the picture's width and 18% of its height in each direction. We replayed five recordings of one viewer on an iPad, with 156 lights and faces at known places. About 6 of 10 moments fell inside the mark. The left to right band alone held 8 of 10. The words left, middle and right were correct in 6 of 7 answers, and the app gives no answer close to the line between two parts. This was a calculation after the fact, and some of those runs had not passed their own checks. It shows how far off the app can be. They do not prove it for another person, another room or a Mac.
+
+**Steadiness.** The mark is the middle value of half a second around the moment, so a single stray reading does not move it. A very short glance can disappear.
 
 ## What the app does not claim
 

@@ -138,7 +138,7 @@ struct ReportView:View {
                 MovieSurface(player:run.player)
                 if run.showGaze,report.pointed,let p=report.smoothed(run.elapsed),p.near {
                     EyeArea(at:p,unchecked:report.unchecked).frame(width:f.width,height:f.height).clipped().position(x:f.midX,y:f.midY)
-                }else if run.showGaze,report.placed,let x=report.smoothedSide(run.elapsed),(-Report.reach.x...1+Report.reach.x).contains(x) {
+                }else if run.showGaze,report.placed,!report.pointed,let x=report.smoothedSide(run.elapsed),(-Report.reach.x...1+Report.reach.x).contains(x) {
                     SideBand(x:x,unchecked:report.unchecked).frame(width:f.width,height:f.height).clipped().position(x:f.midX,y:f.midY)
                 }
             }
@@ -292,7 +292,7 @@ struct ReportView:View {
                     Text("Left to right error · Opening "+percent(report.startAcross)+" · Closing "+percent(report.endAcross))
                     Text("The band on the picture shows left to right only. Up and down is unknown, so a look above or below the picture cannot be told apart.")
                 }
-                if report.placed {Text("On lights at known places, \(report.pointed ? "6":"8") of 10 moments fell inside the mark. Left, middle or right was correct in 6 of 7 answers. Measured with one viewer, on an iPad.")}
+                if report.placed {Text("In tests with known places, about \(report.pointed ? "6":"8") of 10 moments fell inside the mark. Left, middle or right was correct in 6 of 7 answers. The tests had one viewer, on an iPad.")}
                 Text("Movement and eye estimates cannot establish attention or emotion.")
             }.frame(maxWidth:.infinity,alignment:.leading).font(.callout).foregroundStyle(.secondary).padding(.vertical,8)
         }

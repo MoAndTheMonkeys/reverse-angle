@@ -259,6 +259,8 @@ import CryptoKit
                 precondition(r.gaze==valid && (r.at(1)?.point != nil)==(valid || kept) && (r.smoothed(1) != nil)==(valid || kept),"stale totals must not authorize replay")
                 let exported=try decoder.decode(Report.self,from:Export(r).bytes)
                 precondition(judged(exported),"private JSON follows the replay")
+                let written=try JSONSerialization.jsonObject(with:Export(r).bytes) as! [String:Any]
+                precondition(written["eyes"] as? String==(valid ? "checked":kept ? "unchecked":"unknown"),"the JSON itself says what the positions are worth: \(written["eyes"] ?? "nothing")")
                 let rec=try store.open(Manifest(id:r.id,camera:true,header:r))
                 rec.append(.sample(r.samples[0]),at:0)
                 _=try rec.sealNow(r)
@@ -297,21 +299,14 @@ import CryptoKit
         side.analyze()
         try DeliveryWriter.enqueue(report:side,study:"S",cut:"sides",site:"L",participant:"",folder:root.appendingPathComponent("sides"))
         let crossed=try DeliveryWriter.read(root.appendingPathComponent("sides/delivery.reverse"))
-        precondition(crossed.bins.prefix(9).allSatisfy{$0.across==0.2 && $0.x==nil && $0.unknown==$0.span} && crossed.bins.dropFirst(9).allSatisfy{$0.across==nil},"left to right crosses alone, and only from inside the picture")
-        let bare=String(decoding:try Canonical.encode(StudioPackage(report:report(),study:"S",cut:"C",site:"L",participant:"")),as:UTF8.self)
-        precondition(!bare.contains("across"),"a run with full positions writes the same package as before")
-        for (on,x) in [(1.0,nil),(0.0,0.3),(0.0,nil)] as [(Double,Double?)] {
-            var bad=crossed
-            bad.retention = .indefinite
-            if on==1 {for k in bad.bins.indices {bad.bins[k].on=1;bad.bins[k].unknown=0}}
-            bad.bins[0].x=x;bad.bins[0].y=x
-            if on==0 && x==nil {bad.bins[0].across=1.2}
-            expectThrow(DeliveryError.invalidPackage("bin 0"),"left to right beside a full position, or outside the picture") {
-                let url=root.appendingPathComponent("bad.reverse")
-                try Canonical.encode(Legacy(format:DeliveryWriter.format,version:DeliveryWriter.version,sha256:DeliveryWriter.digest(Canonical.encode(bad)),package:bad)).write(to:url)
-                _=try DeliveryWriter.read(url)
-            }
-        }
+        precondition(crossed.bins.prefix(9).allSatisfy{$0.side == .left && $0.x==nil && $0.unknown==$0.span} && crossed.bins.dropFirst(9).allSatisfy{$0.side == .outside},"left to right crosses as a side, never as a position")
+        for i in side.samples.indices {side.samples[i].point=Point(x:side.samples[i].t.truncatingRemainder(dividingBy:1)<0.5 ? 0.1:0.9,y:0.5)}
+        side.analyze()
+        let split=try StudioPackage(report:side,study:"S",cut:"C",site:"L",participant:"")
+        precondition(split.bins.allSatisfy{$0.side == .unclear},"half a second left and half right is no middle: \(split.bins.map{$0.side?.rawValue ?? "nothing"})")
+        let unmeasured=report(gaze:false)
+        let bare=String(decoding:try Canonical.encode(StudioPackage(report:unmeasured,study:"S",cut:"C",site:"L",participant:"")),as:UTF8.self)
+        precondition(!bare.contains("\"side\""),"a package without sides reads and writes as before")
         var old=try StudioPackage(report:report(),study:"S",cut:"old",site:"L",participant:"")
         old.retention = .indefinite
         old.bins=(0..<12).map{StudioBin(second:$0,span:1,on:0.2,unknown:0.8,face:1,x:0.3,y:0.5)}

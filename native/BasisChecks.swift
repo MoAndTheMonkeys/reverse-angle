@@ -288,19 +288,27 @@ import AVFoundation
         check(await tell(good,id)==nil,"a finished session waiting for delivery has no trouble to tell")
         let sealed=good.history.first{$0.id==id}!
         let fate="It will be sent when delivery is on for study DEMO."
-        for (info,happened,next) in [(Screening.unmatched,"The closing eye check missed, so eye positions are hidden.","If you need eye positions, run another viewer. It can happen when the viewer changes position."),
-            (Screening.sparse,"The camera saw the eyes for less than 70% of the film, so eye positions are hidden.","Before the next guest, check the light, and that nothing covers the eyes."),
-            (Screening.unchecked,"The closing eye check did not run.","Ask the next guest to follow the last light. It takes 6 seconds."),
-            ("No closing check. Eye tracking unknown.","The closing eye check did not run.","Ask the next guest to follow the last light. It takes 6 seconds."),
-            (Screening.sidesOnly,"Eye tracking gives left and right only.","Nothing to do.")] {
-            var eyes=sealed
-            eyes.startAcross=0.05;eyes.info=info
-            let story=SessionStory(eyes,SessionFacts.read(s.store.layout(id).folder),s.desk.state(id))
-            check(story?.happened==happened && story?.next==next && story?.kept.hasSuffix(fate)==true,"the operator reads what happened to the eyes: \(story.map{[$0.happened,$0.kept,$0.next].joined(separator:" | ")} ?? "nothing")")
+        func words(_ r:Report)->SessionStory? {SessionStory(r,SessionFacts.read(s.store.layout(id).folder),s.desk.state(id))}
+        func measured(_ change:(inout Report)->Void)->Report {
+            var r=sealed
+            r.startError=nil;r.startAcross=0.05;r.info="";change(&r)
+            r.samples=(0..<240).map{Sample(t:Double($0)/10,point:Point(x:0.4,y:0.5),mouth:0,brow:0,yaw:0,pitch:0)}
+            r=r.reviewed();r.samples=[]
+            return r
         }
-        var passed=sealed
-        passed.startError=0.05;passed.endError=0.05;passed.info=""
-        check(SessionStory(passed,SessionFacts.read(s.store.layout(id).folder),s.desk.state(id))==nil,"a run whose eyes count needs no words")
+        for (r,happened,kept,next) in [
+            (measured{$0.closingMissed=true;$0.info=Screening.unmatched},"The closing eye check missed, so eye positions are hidden.","Face and movement","If you need eye positions, run another viewer. It can happen when the viewer changes position."),
+            (measured{$0.closingMissed=true;$0.info=Screening.sparse},"The camera saw the eyes for less than 70% of the film, so eye positions are hidden.","Face and movement","Before the next guest, check the light, and that nothing covers the eyes."),
+            (measured{$0.closingMissed=true;$0.info="No closing check. Eye tracking unknown."},"The closing eye check did not run.","Open the session to see","Ask the next guest to follow the last light. It takes 6 seconds."),
+            (measured{_ in},"The closing eye check was not finished.","The replay shows the eye positions, marked as not checked at the end. The studio counts none of them.","Ask the next guest to follow the last light. It takes 6 seconds."),
+            (measured{$0.endAcross=0.05},"Eye tracking gives left and right only.","The replay shows it. The studio counts it.","Nothing to do.")] {
+            let story=words(r)
+            check(story?.happened==happened && story?.next==next && story?.kept.hasPrefix(kept)==true && story?.kept.hasSuffix(fate)==true,"the operator reads what happened to the eyes: \(story.map{[$0.happened,$0.kept,$0.next].joined(separator:" | ")} ?? "nothing")")
+        }
+        check(words(measured{$0.startError=0.05;$0.endError=0.05})==nil,"a run whose eyes count needs no words")
+        var alone=SessionFacts.read(s.store.layout(id).folder)
+        alone.manifest?.transfer=false
+        check(SessionStory(measured{$0.endAcross=0.05},alone,s.desk.state(id))?.kept.contains("studio")==false,"a guest who does not share is not promised to the studio")
         var turned=sealed
         turned.faceSeconds=sealed.duration*0.413
         expect("face rarely visible",SessionStory(turned,SessionFacts.read(s.store.layout(id).folder),s.desk.state(id)),"The guest’s face was visible for 41% of the film.","The whole film is kept. The studio leaves a guest out of the seconds without a clear face. It will be sent when delivery is on for study DEMO.","Before the next guest, check the light, and that the camera points at the face.")

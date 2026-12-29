@@ -55,7 +55,7 @@ extension StudioPackage {
         let supported=plausibleEyeTime
         let own=zip(bins,movementTested).map{b,tested->StudioBin in
             var b=b
-            if !supported {b.on=0;b.outside=0;b.unknown=b.span;b.x=nil;b.y=nil;b.across=nil}
+            if !supported {b.on=0;b.outside=0;b.unknown=b.span;b.x=nil;b.y=nil;b.side=nil}
             b.movementTested=tested;b.headTurn=b.headTurn && tested;b.mouthChange=b.mouthChange && tested
             return b
         }
@@ -64,7 +64,7 @@ extension StudioPackage {
         }
         let spans=mapping.spans.sorted{$0.source.lowerBound<$1.source.lowerBound}
         var out=[Int:StudioBin](minimumCapacity:own.count),moves=out,nearest=[Int:(share:Double,bin:StudioBin)]()
-        var first=0
+        var first=0,held=[Int:[StudioSide:Double]]()
         for b in own where b.span>0 {
             let from=Double(b.second),to=from+b.span
             while first<spans.count,spans[first].source.upperBound<=from {first+=1}
@@ -75,7 +75,8 @@ extension StudioPackage {
                 for s in Int(a)...Int(z) {
                     let share=min(z,Double(s+1))-max(a,Double(s)),k=share/b.span
                     guard share>1e-6 else {continue}
-                    let part=StudioBin(second:s,span:share,on:b.on*k,outside:b.outside*k,unknown:b.unknown*k,face:b.face*k,x:b.x,y:b.y,across:b.across)
+                    let part=StudioBin(second:s,span:share,on:b.on*k,outside:b.outside*k,unknown:b.unknown*k,face:b.face*k,x:b.x,y:b.y)
+                    if let side=b.side {held[s,default:[:]][side,default:0]+=share}
                     out[s]=out[s].map{merge($0,part)} ?? part
                     if share>nearest[s]?.share ?? 0 {nearest[s]=(share,b)}
                 }
@@ -85,6 +86,7 @@ extension StudioPackage {
         for (s,part) in out {
             guard part.span>=0.5-1e-6,let move=moves[s] ?? nearest[s]?.bin else {out[s]=nil;continue}
             out[s]?.movementTested=move.movementTested;out[s]?.headTurn=move.headTurn;out[s]?.mouthChange=move.mouthChange
+            out[s]?.side=held[s].flatMap{StudioSide.most($0,of:part.span)}
         }
         return out
     }
@@ -94,20 +96,20 @@ struct Seat {
     var on=0.0,outside=0.0,unknown=0.0,face=0.0,head=0.0,mouth=0.0
     var tested=false
     var point:(x:Double,y:Double)?
-    var across:Double?
+    var side:StudioSide?
     init(_ b:StudioBin) {
         on=b.on/b.span;outside=b.outside/b.span;unknown=b.unknown/b.span;face=min(1,b.face/b.span)
         tested=b.movementTested==true;head=b.headTurn ? 1:0;mouth=b.mouthChange ? 1:0
         if b.on>0,let x=b.x,let y=b.y,(0...1).contains(x),(0...1).contains(y) {point=(x,y)}
-        across=point?.x ?? b.across
+        side=b.side
     }
     init(_ visits:[Seat]) {
         func mean(_ of:[Seat],_ value:KeyPath<Seat,Double>)->Double {of.isEmpty ? 0:of.reduce(0){$0+$1[keyPath:value]}/Double(of.count)}
         let moving=visits.filter(\.tested)
         on=mean(visits,\.on);outside=mean(visits,\.outside);unknown=mean(visits,\.unknown);face=mean(visits,\.face)
         tested = !moving.isEmpty;head=mean(moving,\.head);mouth=mean(moving,\.mouth)
-        point=visits.lazy.compactMap(\.point).first
-        across=visits.lazy.compactMap(\.across).first
+        let seen=visits.first{$0.point != nil} ?? visits.first{$0.side != nil}
+        point=seen?.point;side=seen?.side
     }
 }
 func seats(_ visits:[(StudioPackage,AudienceAlignment)])->[Int:Seat] {
@@ -123,12 +125,12 @@ func byPerson(_ chosen:[(StudioPackage,AudienceAlignment)])->[[(StudioPackage,Au
 }
 private struct Tally {
     var eligible=0,measured=0,tested=0,sided=0
-    var sides=[Report.Side:Int]()
+    var sides=[StudioSide:Int]()
     var on=0.0,outside=0.0,unknown=0.0,picture=0.0,face=0.0,head=0.0,mouth=0.0
     mutating func add(_ s:Seat) {
         eligible+=1;on+=s.on;outside+=s.outside;unknown+=s.unknown;face+=s.face
         if s.on+s.outside>0 {measured+=1;picture+=s.on/(s.on+s.outside)}
-        if let x=s.across {sided+=1;sides[Report.Side(x),default:0]+=1}
+        if let side=s.side {sided+=1;sides[side,default:0]+=1}
         if s.tested {tested+=1;head+=s.head;mouth+=s.mouth}
     }
 }
@@ -138,9 +140,9 @@ enum AudienceExclusion:String,CaseIterable {
     case unaligned="Not aligned to this master"
 }
 struct SharedSide:Equatable {
-    let side:Report.Side
+    let side:StudioSide
     let viewers,of:Int
-    var words:String {"\(side.rawValue), \(viewers) of \(of)"}
+    var words:String {"\(side.rawValue.capitalized), \(viewers) of \(of)"}
 }
 struct AudienceSecond {
     static let grid=4
@@ -159,6 +161,8 @@ struct AudienceSummary {
     let seconds:[AudienceSecond]
     let sessions,viewers,measurable:Int
     let measured,sided:Bool
+    // Two views that differ by one site or day would give a single viewer's side away by subtraction.
+    let whole:Bool
     let people:Int?
     let excluded:[AudienceExclusion:Int]
     let overlay:Bool
@@ -169,7 +173,7 @@ struct AudienceSummary {
     }
     // Only a side that more than half of the viewers share is named, and only when enough people are on it.
     private static func shared(_ t:Tally,_ minimum:Int)->SharedSide? {
-        for side in [Report.Side.left,.middle,.right] {
+        for side in [StudioSide.left,.middle,.right] {
             if let n=t.sides[side],n>=minimum,2*n>t.sided {return SharedSide(side:side,viewers:n,of:t.sided)}
         }
         return nil
@@ -178,6 +182,8 @@ struct AudienceSummary {
         self.minimum=minimum
         let (chosen,excluded)=cohort(all,selection,align:align)
         self.excluded=excluded
+        let whole=selection.sites.isEmpty && selection.from==nil && selection.through==nil
+        self.whole=whole
         sessions=chosen.count
         overlay = !chosen.isEmpty && chosen.allSatisfy{$0.1.overlay}
         let rows=byPerson(chosen)
@@ -204,7 +210,7 @@ struct AudienceSummary {
                 headTurn:mean(t.head,t.tested),mouthChange:mean(t.mouth,t.tested),
                 cells:points>=minimum ? here.map{$0<minimum ? 0:$0} : nil,
                 withheldPoints:points>=minimum ? here.filter{$0<minimum}.reduce(0,+) : points,
-                sided:t.sided,side:Self.shared(t,minimum))
+                sided:t.sided,side:whole ? Self.shared(t,minimum):nil)
         }
         measured=seconds.contains{$0.measured>0}
         sided=seconds.contains{$0.sided>0}
@@ -315,9 +321,10 @@ private func merge(_ a:StudioBin,_ b:StudioBin)->StudioBin {
         let weight=parts.map(\.1).reduce(0,+)
         return weight>0 ? parts.map{$0.0*$0.1}.reduce(0,+)/weight : nil
     }
-    let across=[(a.across,a.span),(b.across,b.span)].compactMap{p in p.0.map{($0,p.1)}}.filter{$0.1>0},held=across.map(\.1).reduce(0,+)
+    var held=[StudioSide:Double]()
+    for bin in [a,b] {if let side=bin.side {held[side,default:0]+=bin.span}}
     return StudioBin(second:a.second,span:a.span+b.span,on:a.on+b.on,outside:a.outside+b.outside,unknown:a.unknown+b.unknown,face:a.face+b.face,
-        x:blend(a.x,b.x),y:blend(a.y,b.y),across:held>0 ? across.map{$0.0*$0.1}.reduce(0,+)/held : nil,headTurn:a.headTurn||b.headTurn,mouthChange:a.mouthChange||b.mouthChange,movementTested:a.movementTested==true||b.movementTested==true)
+        x:blend(a.x,b.x),y:blend(a.y,b.y),side:StudioSide.most(held,of:a.span+b.span),headTurn:a.headTurn||b.headTurn,mouthChange:a.mouthChange||b.mouthChange,movementTested:a.movementTested==true||b.movementTested==true)
 }
 
 struct AudienceMoment:Identifiable,Equatable {

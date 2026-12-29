@@ -582,6 +582,9 @@ struct RoomView:View {
                     TestPrompt(issue:issue,run:run)
                 }else if run.phase == .offer {
                     CheckOffer(run:run)
+                }else if run.canSkipCheck {
+                    Button("Skip and finish"){run.skipCheck()}.buttonStyle(.bordered).controlSize(.large)
+                        .frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.bottom).padding(.bottom,96)
                 }else if controls || run.paused {
                     VStack {
                         Spacer()

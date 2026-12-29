@@ -616,16 +616,22 @@ final class SessionStore {
         return .edits(edits)
     }
     // The sealed report stays as it is. Only the copy handed to the review gets its positions back.
-    private func reread(_ report:Report,_ l:Layout)->Report {
-        guard report.lostUnchecked else{return report}
-        var places=[Double:Sample]()
-        for entry in l.read().entries {
+    // A journal that is not whole, or that measured anything after the film, may hide a missed closing check.
+    private func reread(_ report:Report,_ l:Layout,_ sealed:Receipt)->Report {
+        guard report.lostUnchecked,sealed.damaged.isEmpty else{return report}
+        let back=l.read()
+        guard back.damaged.isEmpty,back.chunks==sealed.chunks,back.entries.count==sealed.entries else{return report}
+        var places=[Double:Sample](),over=false
+        for entry in back.entries {
             switch entry {
             case .sample(let s) where s.side != nil: places[s.t]=s
-            case .event(let e) where ["offer.accepted","closing"].contains(e.name): return report
+            case .event(let e) where e.name=="end": over=true
+            case .event(let e) where over && !["offer","finish"].contains(e.name): return report
+            case .reading,.light: if over {return report}
             default: break
             }
         }
+        guard over else{return report}
         var r=report
         r.samples=report.samples.map{s in
             var s=s
@@ -637,7 +643,7 @@ final class SessionStore {
     }
     func load(_ id:UUID) throws -> Report {
         let (sealedReport,sealed)=try original(id)
-        let base=reread(sealedReport,layout(id))
+        let base=reread(sealedReport,layout(id),sealed)
         switch annotation(id,sealed) {
         case .none: return base
         case .edits(let edits): return edits.over(base)
