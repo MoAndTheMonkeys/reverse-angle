@@ -283,6 +283,23 @@ struct SharedMomentsPanel:View {
     var label:(String)->String={$0}
     let watch:(SharedMoment)->Void
     var note:((SharedMoment)->Void)?
+    var showing=false
+    var all:(()->Void)?
+    var stop:()->Void={}
+    @ViewBuilder private func opening(_ reactions:SharedReactions)->some View {
+        let count=reactions.moments.count
+        if count>0 {
+            Text(count==1 ? "Viewers shared 1 moment":"Viewers shared \(count) moments").font(.system(size:tight ? 19:22,weight:.medium,design:.serif)).fixedSize(horizontal:false,vertical:true)
+            if showing {
+                HStack(spacing:12) {
+                    Text("Moment \(reactions.reached(time)) of \(count)").monospacedDigit().foregroundStyle(gold)
+                    Button("Stop",action:stop)
+                }
+            } else if let all,count>1 {
+                Button("Play all \(count) in a row",systemImage:"play.fill",action:all).buttonStyle(LeadButton()).help("Play each moment from 5 seconds before to 3 seconds after, one after the other")
+            }
+        }
+    }
     private func hint(_ m:SharedMoment)->String {
         let split=m.split(label).map{" \($0)."} ?? ""
         return "Play from 5 seconds before to 3 seconds after. \(m.sentence).\(split)"
@@ -313,6 +330,7 @@ struct SharedMomentsPanel:View {
                 HStack {ProgressView().controlSize(.small);Text("Testing shared movement…").foregroundStyle(.secondary)}
             }
             if let reactions {
+                opening(reactions)
                 ForEach(reactions.moments){m in
                     let live=m.cue<=time && time<=Double(m.end+1)
                     Button{watch(m)} label:{
@@ -366,7 +384,8 @@ extension StudioView {
     }
     @ViewBuilder func moments(tight:Bool)->some View {
         SharedMomentsPanel(reactions:studio.reactions,testing:studio.testing,time:studio.time,clock:studio.clock,place:studio.scenes.scenes.title(at:),desk:studio.master==nil ? nil:studio.scenes,
-            also:studio.summary?.measured==true ? nil:studio.summary?.eyeLine(studio.moments),tight:tight,label:studio.label,watch:{studio.watch($0)},note:studio.master==nil ? nil:{note($0)})
+            also:studio.summary?.measured==true ? nil:studio.summary?.eyeLine(studio.moments),tight:tight,label:studio.label,watch:{studio.watch($0)},note:studio.master==nil ? nil:{note($0)},
+            showing:studio.showing,all:studio.master==nil ? nil:{studio.watch(studio.reactions?.moments ?? [])},stop:{studio.player.pause();studio.release()})
         if studio.summary?.measured==true {
             VStack(alignment:.leading,spacing:8) {
                 Text("MOMENTS VIEWERS LEFT THE PICTURE").labelStyle()

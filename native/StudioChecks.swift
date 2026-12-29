@@ -337,6 +337,25 @@ import AVFoundation
         studio.watch(from:20,to:21.5)
         try await settle(8){studio.time>=21.5 && studio.player.rate==0}
         check(studio.player.rate==0 && studio.time<22.2,"a moment still stops by itself: \(studio.time)")
+        func together(_ movement:Movement,_ start:Int,_ end:Int)->SharedMoment {SharedMoment(movement:movement,start:start,end:end,peak:start,moved:9,tested:28,expected:3,chance:0.001,screenings:[])}
+        let row=[together(.mouth,40,40),together(.head,0,0),together(.mouth,2,2)]
+        studio.watch(row)
+        check(studio.showing && studio.time==0,"moments play in the order of the film: \(studio.time)")
+        try await settle(5){studio.time>4.4}
+        check(studio.showing && studio.time<6,"two moments that overlap play as one stretch: \(studio.time)")
+        try await settle(5){studio.time>=35}
+        check(studio.showing && studio.player.rate>0 && studio.time<36,"the next moment follows by itself: \(studio.time)")
+        studio.toggle()
+        check(studio.showing && studio.player.rate==0,"a pause keeps the place in the row")
+        studio.toggle()
+        studio.player.rate=2
+        try await settle(8){studio.player.rate==0}
+        check(!studio.showing && studio.time>=44 && studio.time<44.8,"the row stops after the last moment: \(studio.time)")
+        studio.watch(row);studio.seek(20)
+        check(!studio.showing && studio.time==20,"choosing another place leaves the row")
+        studio.player.pause()
+        studio.watch(row);_=after.perform(.shuttle(0))
+        check(!studio.showing && studio.player.rate==0,"K leaves the row")
         _=deck
         studio.close()
     }
