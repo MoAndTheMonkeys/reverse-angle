@@ -133,6 +133,7 @@ struct StudioReview {
     private var closed=false
     private var unread:String?
     private var landing=0
+    private var starting:Task<Void,Never>?
     private var stopping:Double?
     // Stretches of the film still to play in a row, first one next.
     private var ahead:[ClosedRange<Double>]=[]
@@ -461,6 +462,7 @@ struct StudioReview {
         scenes.close()
         sweep?.cancel()
         sweep=nil
+        starting?.cancel()
         if let observer {player.removeTimeObserver(observer);self.observer=nil}
         player.pause()
         player.replaceCurrentItem(with:nil)
@@ -479,7 +481,25 @@ struct StudioReview {
         guard player.currentItem != nil else {return}
         landing+=1
         player.seek(to:filmTime(time),toleranceBefore:.zero,toleranceAfter:.zero){[weak self] _ in
-            Task {@MainActor in self?.landing-=1}
+            Task {@MainActor in self?.landed()}
+        }
+    }
+    // AVPlayer can report that it plays and stay on one frame when it was playing during a jump. Setting the speed again frees it, so that is done until the film moves.
+    // Each wait is twice as long as the last, so a slow machine gets the time to start.
+    private func landed() {
+        landing-=1
+        guard landing==0 else {return}
+        let start=player.currentTime()
+        starting?.cancel()
+        starting=Task{@MainActor [weak self] in
+            var wait=300
+            while let self,!Task.isCancelled,self.landing==0,self.player.rate != 0,self.player.currentTime()==start {
+                let speed=self.player.rate
+                self.player.rate=0
+                self.player.rate=speed
+                try? await Task.sleep(for:.milliseconds(wait))
+                wait*=2
+            }
         }
     }
     private var lastFrame:Double {let rate=timing?.steps ?? clock.rate;return rate.seconds(rate.last(duration))}
