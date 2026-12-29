@@ -72,11 +72,12 @@ import AVFoundation
         }
         let passed=try watched(store)
         precondition(passed.phase == .offer && passed.receipt.isEmpty,"a guest is offered the closing check")
-        passed.warmup=passed.now-30
+        passed.warmup=passed.now-6
         passed.update()
-        precondition(passed.phase == .offer && (29...31).contains(passed.offerLeft),"the offer waits long enough to read it")
-        passed.acceptCheck()
-        precondition(passed.phase == .closing && passed.issue==nil,"accepting starts the closing check")
+        precondition(passed.phase == .offer && (5...7).contains(passed.offerLeft),"the offer waits long enough to read it")
+        passed.warmup=passed.now-Screening.offerSeconds-1
+        passed.update()
+        precondition(passed.phase == .closing && passed.issue==nil,"the check starts by itself when nobody answers")
         lights(passed,9)
         precondition(passed.phase == .done && passed.report.gaze && passed.report.on>23,"a passed check makes the guest's eye positions count")
         try await settle(passed){passed.receipt.hasPrefix("Saved and verified")}
@@ -90,7 +91,13 @@ import AVFoundation
         let silent=try watched(store)
         silent.warmup=silent.now-Screening.offerSeconds-1
         silent.update()
-        try await unknown(silent,"no answer")
+        silent.warmup=silent.now-7
+        silent.update()
+        try await unknown(silent,"left before the light")
+        let eager=try watched(store)
+        eager.acceptCheck()
+        precondition(eager.phase == .closing,"a guest can start the check at once")
+        eager.home()
         let missed=try watched(store)
         missed.acceptCheck()
         lights(missed,9,shift:0.3)
@@ -143,7 +150,7 @@ import AVFoundation
         left.home()
         await left.recovery?.value
         precondition(store.ids().contains(id),"leaving at the offer keeps the session")
-        print("PASS guest closing check: offered, passed, skipped, unanswered, failed, interrupted, not offered")
+        print("PASS guest closing check: starts by itself, passed, skipped, left, failed, interrupted, not offered")
     }
 
     @MainActor static func main() async throws {

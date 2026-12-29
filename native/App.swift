@@ -283,19 +283,19 @@ struct CheckOffer:View {
     var body:some View {
         VStack(spacing:18) {
             Text("The film is over.").font(.system(size:48,weight:.regular,design:.serif))
-            Text("One last thing, if you like: follow a light for about 6 seconds. It lets the app count where you looked.").font(.title3)
+            Text("One last look: follow a light for about 6 seconds. It checks that the app still knows where you look.").font(.title3)
             Text("You can skip it. The rest of what you shared is saved either way.").foregroundStyle(.secondary)
             ViewThatFits(in:.horizontal) {
                 HStack(spacing:16){buttons}
                 VStack(spacing:12){buttons}
             }.padding(.top,8)
             TimelineView(.periodic(from:.now,by:1)) { _ in
-                Text("Recording continues until you finish. This closes by itself in \(run.offerLeft) seconds.").monospacedDigit()
+                Text("Recording continues until you finish. The light starts by itself in \(run.offerLeft) seconds.").monospacedDigit()
             }.font(.callout).foregroundStyle(.secondary)
         }.multilineTextAlignment(.center).fixedSize(horizontal:false,vertical:true).frame(maxWidth:560).padding(34)
     }
     @ViewBuilder private var buttons:some View {
-        Button("Follow the light"){run.acceptCheck()}.primary()
+        Button("Start now"){run.acceptCheck()}.primary()
         Button("Skip and finish"){run.skipCheck()}.buttonStyle(.bordered).controlSize(.large)
     }
 }

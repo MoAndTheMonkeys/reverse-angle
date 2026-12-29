@@ -1098,7 +1098,7 @@ private extension Sample {
         }
         finish()
     }
-    static let offerSeconds=60.0
+    static let offerSeconds=12.0
     var offerLeft:Int {max(0,Int((warmup+Self.offerSeconds-now).rounded(.up)))}
     nonisolated static let sidesOnly="Left and right only. Up and down did not pass its check."
     nonisolated static let unchecked="No closing check. Eye tracking unknown."
@@ -1189,7 +1189,7 @@ private extension Sample {
         }
         #endif
         if phase == .offer {
-            if now-warmup>Self.offerSeconds {skipCheck()}
+            if now-warmup>Self.offerSeconds {acceptCheck()}
             return
         }
         if player.currentItem?.status == .failed {failure("Movie decoding failed.");return}
