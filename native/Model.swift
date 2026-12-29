@@ -163,6 +163,10 @@ struct Report:Codable,Identifiable {
     }
     static let minimumCoverage=0.70
     static let tolerance=0.12
+    // On lights at known places, 8 of 10 moments fell within this share of the picture. docs/DETAILS.md has the runs.
+    static let reach=Point(x:0.19,y:0.18)
+    // A replay knows what comes next, so the middle of half a second around the moment steadies the mark without delay.
+    static let steady=0.5
     private struct EyeTime {
         var on=0.0,off=0.0
         init(_ samples:[Sample],duration:Double,sides:Bool=false) {
@@ -214,9 +218,10 @@ struct Report:Codable,Identifiable {
     var on:Double {counted?.on ?? 0}
     var off:Double {counted?.off ?? 0}
     var unknown:Double {max(0,duration-on-off)}
+    var opened:Bool {Self.within(startError) || Self.within(startAcross)}
     // Reports saved before unchecked positions were kept hold none, while their journal still does.
     var lostUnchecked:Bool {
-        whole && endError==nil && endAcross==nil && (Self.within(startError) || Self.within(startAcross))
+        whole && endError==nil && endAcross==nil && opened
             && !samples.isEmpty && samples.allSatisfy{$0.side==nil}
     }
     func reviewed()->Report {
@@ -286,25 +291,27 @@ struct Report:Codable,Identifiable {
         }
         return sample
     }
-    private func recent<T>(_ time:Double,_ value:(Sample)->T?)->[T] {
+    private func around<T>(_ time:Double,_ value:(Sample)->T?)->[T] {
         var l=0,r=samples.count
         while l<r {let m=(l+r)/2;if samples[m].t<=time {l=m+1}else{r=m}}
-        var out=[T]()
-        while l>0 {
-            l-=1
-            guard time-samples[l].t<0.15,let v=value(samples[l]) else{break}
-            out.append(v)
+        func gather(_ order:some Sequence<Int>)->[T] {
+            var out=[T]()
+            for i in order {
+                guard abs(time-samples[i].t)<=Self.steady/2,let v=value(samples[i]) else{break}
+                out.append(v)
+            }
+            return out
         }
-        return out
+        return gather((0..<l).reversed())+gather(l..<samples.count)
     }
     func smoothed(_ time:Double)->Point? {
         guard let latest=at(time)?.point else{return nil}
-        let near=recent(time,\.point)
+        let near=around(time,\.point)
         return near.isEmpty ? latest:Point(x:middle(near.map(\.x)),y:middle(near.map(\.y)))
     }
     func smoothedSide(_ time:Double)->Double? {
         guard let latest=at(time)?.side else{return nil}
-        let near=recent(time,\.side)
+        let near=around(time,\.side)
         return near.isEmpty ? latest:middle(near)
     }
 }
@@ -1122,7 +1129,7 @@ private extension Sample {
         if cameraActive && !report.invalidated {
             if diagnosticTest {startClosing();return}
             if offersCheck {phase = .offer;warmup=now;log("offer");return}
-            report.record(Self.unchecked)
+            report.record(report.opened ? Self.sparse:Self.unchecked)
         }
         finish()
     }
@@ -1130,6 +1137,7 @@ private extension Sample {
     var offerLeft:Int {max(0,Int((warmup+Self.offerSeconds-now).rounded(.up)))}
     nonisolated static let sidesOnly="Left and right only. Up and down did not pass its check."
     nonisolated static let unchecked="No closing check, so eye positions do not count."
+    nonisolated static let sparse="Too few eye readings. Eye tracking unknown."
     nonisolated static let unmatched="Closing check not passed. Eye tracking unknown."
     private var guestCheck:Bool {!diagnosticTest && (phase == .offer || phase == .closing)}
     private var offersCheck:Bool {

@@ -31,7 +31,7 @@ import Foundation
         for i in guided.samples.indices {
             guided.samples[i].point=i==20 ? nil:Point(x:i<50 ? 0.2:0.9,y:0.5)
         }
-        guided.samples[35].point=Point(x:-0.3,y:0.4)
+        for i in 33...37 {guided.samples[i].point=Point(x:-0.3,y:0.4)}
         guided.analyze()
         let track=guided.horizontalTrack
         precondition(track[10]==0.2 && track[60]==nil && track[105]==nil && track[210]==0.9)
@@ -39,6 +39,19 @@ import Foundation
         precondition(guided.horizontalTrack.isEmpty,"a stale track must not survive a failed check")
         guided.endError=nil
         precondition(guided.horizontalTrack.count==track.count && guided.eyeSummary.hasPrefix("Not checked at the end"),"a run without a closing check keeps its track, with a label")
+        precondition([-0.3,-0.1,0.1,0.3,0.5,0.68,0.9,1.1,1.3].map{Report.Side($0)}==[.outside,.left,.left,.between,.middle,.between,.right,.right,.outside],"words keep silent near a border")
+        var jumpy=report
+        jumpy.endError=0.04
+        for i in jumpy.samples.indices {jumpy.samples[i].point=Point(x:(i<30 ? 0.2:0.8)+(i%2==0 ? 0.03:-0.03),y:0.5)}
+        jumpy.samples[15].point=Point(x:0.9,y:0.9)
+        jumpy.analyze()
+        let still=(5..<27).compactMap{jumpy.smoothed(Double($0)/10)?.x}
+        precondition(still.count==22 && still.max()!-still.min()!<0.061 && still.max()!<0.24,"one stray reading does not move the mark")
+        precondition((jumpy.smoothed(2.85)?.x ?? 1)<0.3 && (jumpy.smoothed(3.1)?.x ?? 0)>0.7,"the mark follows a jump without delay")
+        precondition(jumpy.side(at:1) == .left && jumpy.side(at:5) == .right && report.side(at:1)==nil,"the replay names the side, and stays silent without a passed opening check")
+        precondition(jumpy.reviewCSV(FilmClock()).components(separatedBy:"\r\n")[1].hasSuffix(",Right"),"the moment list says where the eyes were: \(jumpy.reviewCSV(FilmClock()))")
+        jumpy.endError=nil
+        precondition(jumpy.reviewCSV(FilmClock()).contains("Right, not checked at the end") && report.reviewCSV(FilmClock()).contains(",Unknown"),"the list carries the limit with the position")
         var sparse=report
         sparse.samples.removeAll{ $0.t>=3 && $0.t<3.9 }
         precondition(sparse.window(for:first).seconds.allSatisfy{$0.change==nil},"a sparse baseline cannot yield a measurement")

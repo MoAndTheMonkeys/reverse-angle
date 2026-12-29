@@ -136,12 +136,10 @@ struct ReportView:View {
             ZStack {
                 Color.black
                 MovieSurface(player:run.player)
-                if run.showGaze,report.pointed,let p=report.smoothed(run.elapsed),p.inside {
-                    Circle().stroke(gold,lineWidth:4).frame(width:36,height:36)
-                        .shadow(color:.black.opacity(0.8),radius:2)
-                        .position(x:f.minX+p.x*f.width,y:f.minY+p.y*f.height)
-                }else if run.showGaze,report.placed,let x=report.smoothedSide(run.elapsed),(0...1).contains(x) {
-                    SideBand(x:x).frame(width:f.width,height:f.height).position(x:f.midX,y:f.midY)
+                if run.showGaze,report.pointed,let p=report.smoothed(run.elapsed),p.near {
+                    EyeArea(at:p,unchecked:report.unchecked).frame(width:f.width,height:f.height).clipped().position(x:f.midX,y:f.midY)
+                }else if run.showGaze,report.placed,let x=report.smoothedSide(run.elapsed),(-Report.reach.x...1+Report.reach.x).contains(x) {
+                    SideBand(x:x,unchecked:report.unchecked).frame(width:f.width,height:f.height).clipped().position(x:f.midX,y:f.midY)
                 }
             }
         }.aspectRatio(report.aspect,contentMode:.fit).frame(maxHeight:360)
@@ -155,6 +153,9 @@ struct ReportView:View {
                     PlayButton(playing:deck.playing){_=act(.play)}
                 }
                 Text(reviewTime(run.elapsed)).font(.system(.body,design:.monospaced)).foregroundStyle(gold)
+                if run.showGaze,let side=report.side(at:run.elapsed) {
+                    Label(side.rawValue,systemImage:"eye").font(.callout.weight(.semibold)).accessibilityLabel("Eye position: "+side.rawValue)
+                }
                 if let speed=deck.speed {Text(speed).font(.caption.bold()).foregroundStyle(gold)}
                 Spacer()
                 if film && report.placed {
@@ -291,6 +292,7 @@ struct ReportView:View {
                     Text("Left to right error · Opening "+percent(report.startAcross)+" · Closing "+percent(report.endAcross))
                     Text("The band on the picture shows left to right only. Up and down is unknown, so a look above or below the picture cannot be told apart.")
                 }
+                if report.placed {Text("The mark is as large as the usual error. On lights at known places, 8 of 10 moments fell inside it. Left, middle or right was correct in 6 of 7 answers. Measured with one viewer, on an iPad.")}
                 Text("Movement and eye estimates cannot establish attention or emotion.")
             }.frame(maxWidth:.infinity,alignment:.leading).font(.callout).foregroundStyle(.secondary).padding(.vertical,8)
         }
@@ -307,15 +309,34 @@ struct ReportView:View {
     }
 }
 
-struct SideBand:View {
-    let x:Double
+// Drawn as large as the measured error, so the mark never points closer than the camera can tell.
+struct EyeArea:View {
+    let at:Point
+    let unchecked:Bool
+    static func edge(_ unchecked:Bool)->StrokeStyle {StrokeStyle(lineWidth:3,dash:unchecked ? [9,8]:[])}
     var body:some View {
         GeometryReader {geo in
-            let half=Report.tolerance*geo.size.width,centre=x*geo.size.width
+            ZStack {
+                Ellipse().fill(gold.opacity(0.14))
+                Ellipse().stroke(gold,style:Self.edge(unchecked)).shadow(color:.black.opacity(0.8),radius:2)
+            }.frame(width:2*Report.reach.x*geo.size.width,height:2*Report.reach.y*geo.size.height)
+                .position(x:at.x*geo.size.width,y:at.y*geo.size.height)
+        }.allowsHitTesting(false).accessibilityLabel("Eye position")
+    }
+}
+
+struct SideBand:View {
+    let x:Double
+    let unchecked:Bool
+    var body:some View {
+        GeometryReader {geo in
+            let half=Report.reach.x*geo.size.width,centre=x*geo.size.width
             let left=max(0,centre-half),right=min(geo.size.width,centre+half)
             ZStack(alignment:.topLeading) {
                 Rectangle().fill(gold.opacity(0.22)).frame(width:right-left).offset(x:left)
-                Rectangle().fill(gold).frame(width:3).offset(x:centre-1.5).shadow(color:.black.opacity(0.8),radius:2)
+                Path {p in
+                    for x in [centre-half,centre+half] {p.move(to:CGPoint(x:x,y:0));p.addLine(to:CGPoint(x:x,y:geo.size.height))}
+                }.stroke(gold,style:EyeArea.edge(unchecked)).shadow(color:.black.opacity(0.8),radius:2)
             }
         }.allowsHitTesting(false).accessibilityLabel("Eye position from left to right")
     }

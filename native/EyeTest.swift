@@ -173,6 +173,7 @@ enum Reveal {
         var marks:[[Double]]
         var faces:[Face]
         var frames:Int
+        var reach=[Report.reach.x,Report.reach.y]
         struct Face:Encodable {let t:Double;let boxes:[[Double]]}
     }
     static func rows(_ film:[(t:Double,r:Reading)],setups:[[(Reading,Point)]],looks:[EyeTest.Look],duration:Double)->[[Double?]] {

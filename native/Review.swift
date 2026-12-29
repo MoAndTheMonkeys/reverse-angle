@@ -37,6 +37,10 @@ struct ReviewWindow {
     }
 }
 
+extension Point {
+    var near:Bool {(-Report.reach.x...1+Report.reach.x).contains(x) && (-Report.reach.y...1+Report.reach.y).contains(y)}
+}
+
 extension Report {
     var horizontalTrack:[Double?] {
         guard placed else{return []}
@@ -47,6 +51,24 @@ extension Report {
             if source.pointed {return source.smoothed(time).flatMap{$0.inside ? $0.x:nil}}
             return source.smoothedSide(time).flatMap{(0...1).contains($0) ? $0:nil}
         }
+    }
+
+    enum Side:String {
+        case left="Left",middle="Middle",right="Right",between="Between two parts",outside="Outside the picture",unseen="Eyes not seen"
+        static let unsure=0.06
+        init(_ x:Double) {
+            guard (-Report.reach.x...1+Report.reach.x).contains(x) else {self = .outside;return}
+            if min(abs(x-1.0/3),abs(x-2.0/3))<Self.unsure {self = .between}
+            else {self=x<1.0/3 ? .left:x<2.0/3 ? .middle:.right}
+        }
+    }
+    func side(at time:Double)->Side? {
+        guard placed else{return nil}
+        if pointed {
+            guard let p=smoothed(time) else{return .unseen}
+            return p.near ? Side(p.x):.outside
+        }
+        return smoothedSide(time).map{Side($0)} ?? .unseen
     }
 
     var eyeSummary:String {
@@ -82,11 +104,16 @@ extension Report {
         return ReviewWindow(moment,duration:duration,seconds:seconds)
     }
 
+    private func eyes(at time:Double)->String {
+        guard let side=side(at:time) else{return "Unknown"}
+        return side.rawValue+(unchecked ? ", not checked at the end":"")
+    }
+
     func reviewCSV(_ clock:FilmClock)->String {
-        let header=["film_time","review_from","review_until","signal","editor_note","timecode"]
+        let header=["film_time","review_from","review_until","signal","editor_note","timecode","eyes"]
         let rows=moments.sorted{$0.time<$1.time}.map{m in
             let span=ReviewWindow(m,duration:duration)
-            return [reviewTime(m.time),reviewTime(span.start),reviewTime(span.end),m.signal,m.note,clock.code(at:m.time)]
+            return [reviewTime(m.time),reviewTime(span.start),reviewTime(span.end),m.signal,m.note,clock.code(at:m.time),eyes(at:m.time)]
         }
         return ([header]+rows).map{$0.map(csvField).joined(separator:",")}.joined(separator:"\r\n")+"\r\n"
     }
