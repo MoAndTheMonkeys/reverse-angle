@@ -304,6 +304,18 @@ import CryptoKit
         side.analyze()
         let split=try StudioPackage(report:side,study:"S",cut:"C",site:"L",participant:"")
         precondition(split.bins.allSatisfy{$0.side == .unclear},"half a second left and half right is no middle: \(split.bins.map{$0.side?.rawValue ?? "nothing"})")
+        for (x,y,why) in [(0.1,1.1,"below"),(-0.1,0.5,"beside")] {
+            var beyond=report(id:UUID())
+            for i in beyond.samples.indices {beyond.samples[i].point=Point(x:x,y:y)}
+            beyond.analyze()
+            let sent=try StudioPackage(report:beyond,study:"S",cut:"C",site:"L",participant:"")
+            precondition(beyond.gaze && sent.bins.allSatisfy{$0.outside==1 && $0.side == .outside},"eyes \(why) the picture vote for no side")
+        }
+        var torn=report(id:UUID())
+        for i in torn.samples.indices {torn.samples[i].point=Point(x:torn.samples[i].t.truncatingRemainder(dividingBy:1)<0.5 ? 0.1:0.9,y:0.5)}
+        torn.analyze()
+        let sent=try StudioPackage(report:torn,study:"S",cut:"C",site:"L",participant:"")
+        precondition(torn.gaze && sent.bins.allSatisfy{$0.on==1 && $0.x==nil && $0.y==nil && $0.side == .unclear},"no average place is sent when nobody looked there")
         let unmeasured=report(gaze:false)
         let bare=String(decoding:try Canonical.encode(StudioPackage(report:unmeasured,study:"S",cut:"C",site:"L",participant:"")),as:UTF8.self)
         precondition(!bare.contains("\"side\""),"a package without sides reads and writes as before")

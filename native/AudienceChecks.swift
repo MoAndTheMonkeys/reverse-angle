@@ -188,6 +188,14 @@ import Foundation
             let part=AudienceSummary(crowd,selection:selection){_ in .signature}
             precondition(part.sessions==7 && part.sided && !part.whole && part.seconds.allSatisfy{$0.side==nil},"a filtered audience never names a side, so two views cannot be subtracted")
         }
+        let around=(0..<8).map{viewer($0<7 ? "Lisbon":"Rome",9*day,"P\($0)",share:(1,0,0),point:(0.1,0.5))}
+        let everyone=AudienceSummary(around,selection:AudienceSelection(cut:"Cut A")){_ in .signature},one7=AudienceSummary(around,selection:AudienceSelection(cut:"Cut A",sites:["Lisbon"])){_ in .signature}
+        precondition(everyone.at(10)?.cells?.max()==8 && one7.at(10)?.cells==nil && one7.at(10)?.withheldPoints==0 && one7.at(10)?.on==1,"the picture shows places only for the whole audience")
+        let lost=AudienceSummary(crowd,selection:AudienceSelection(cut:"Cut A")){$0.id==crowd[0].id ? .unaligned:.signature}
+        precondition(lost.sessions==6 && !lost.whole && lost.seconds.allSatisfy{$0.side==nil && $0.cells==nil},"a session that does not match the film cannot be found by subtraction")
+        let elder=(0..<6).map{viewer("Lisbon",9*day,"E\($0)",share:(0,1,0),point:(0.5,0.5))}
+        let mixed=AudienceSummary(Array(crowd.prefix(5))+elder,selection:AudienceSelection(cut:"Cut A")){_ in .signature}
+        precondition(mixed.at(10)?.sided==11 && mixed.at(10)?.side==nil,"viewers from older packages count against a side: \(mixed.at(10)?.sided ?? 0)")
         var twice=sided(Array(repeating:.left,count:5))
         for i in 0..<5 {
             var later=viewer("Lisbon",9*day+100,"S\(i)",share:(1,0,0),point:(0.9,0.5))

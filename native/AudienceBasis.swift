@@ -124,7 +124,7 @@ extension AudienceSummary {
 extension AudienceComparison {
     var gap:AudienceGap? {
         guard let first,let other else {return nil}
-        if !first.measured || !other.measured {return .unmeasured(first.measured || other.measured ? "Only one of the cuts has measured eye positions.":AudienceGap.eyes)}
+        if !first.measured || !other.measured {return .unmeasured(first.measured || other.measured ? "Only one of the cuts has measured eye positions.":first.sided || other.sided ? AudienceGap.sides:AudienceGap.eyes)}
         let known=seconds.compactMap(\.on)
         if known.isEmpty {return .few("No second has \(first.minimum) viewers with a measured eye position in both cuts.")}
         // Shown to a tenth of a point, so anything smaller reads as zero.

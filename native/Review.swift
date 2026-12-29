@@ -54,10 +54,11 @@ extension Report {
     }
 
     enum Side:String {
-        case left="Left",middle="Middle",right="Right",between="Between two parts",outside="Outside the picture",unseen="Eyes not seen"
+        case left="Left",middle="Middle",right="Right",between="Between two parts",edge="At the edge",outside="Outside the picture",unseen="Eyes not seen"
         static let unsure=0.06
         init(_ x:Double) {
             guard (-Report.reach.x...1+Report.reach.x).contains(x) else {self = .outside;return}
+            guard (0...1).contains(x) else {self = .edge;return}
             if min(abs(x-1.0/3),abs(x-2.0/3))<Self.unsure {self = .between}
             else {self=x<1.0/3 ? .left:x<2.0/3 ? .middle:.right}
         }
@@ -66,7 +67,7 @@ extension Report {
         guard placed else{return nil}
         if pointed {
             guard let p=smoothed(time) else{return .unseen}
-            return p.near ? Side(p.x):.outside
+            return !p.near ? .outside:p.inside ? Side(p.x):.edge
         }
         return smoothedSide(time).map{Side($0)} ?? .unseen
     }
@@ -79,6 +80,7 @@ extension Report {
             return (limits+[String(format:"%.1f%% of the film",100*placedSeconds/duration)]).joined(separator:" · ")
         }
         if !complete {return "Unknown · incomplete session"}
+        if closingMissed==true {return "Unknown · closing check missed"}
         if invalidated {return "Unknown · tracking invalidated"}
         if startError==nil {return "Unknown · no opening check"}
         if endError==nil {return "Unknown · no closing check"}

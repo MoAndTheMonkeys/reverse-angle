@@ -67,6 +67,7 @@ struct BasisPanel:View {
         if s.measured>0 {
             func pct(_ share:Double?)->String {share.map{String(format:"%.1f%%",$0*100)} ?? "too few people"}
             out.append("\(s.measured) with a measured eye position. On picture \(pct(s.on)) of playing time and \(pct(s.picture)) of measured time, outside \(pct(s.outside)), unknown \(pct(s.unknown)).")
+            if !summary.whole {out.append("Where on the picture is shown only for the whole audience, so nobody can be found by comparing two views.")}
             if s.withheldPoints>0 {out.append("\(s.withheldPoints) not drawn on the picture, because fewer than \(summary.minimum) looked there.")}
         }
         if s.sided>=summary.minimum && summary.whole {

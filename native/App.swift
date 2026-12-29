@@ -505,7 +505,7 @@ struct RoomView:View {
                 Label("Film: "+run.filmName,systemImage:"film").font(.headline).foregroundStyle(gold).accessibilityElement(children:.combine)
                 VStack(alignment:.leading,spacing:18){
                     Text("YOUR CHOICES").labelStyle()
-                    choice("Eye tracking and movement","The camera measures where your head is, where you look and how your face moves. After the film you can do an optional 6-second check. No pictures are kept unless you also choose video.",$run.consent,enabled:Sensor.available)
+                    choice("Eye tracking and movement","The camera measures where your head is, where you look and how your face moves. After the film a 6-second check starts by itself. You can skip it. No pictures are kept unless you also choose video.",$run.consent,enabled:Sensor.available)
                     choice("Record video of me","Keeps a video of your face while you watch. Nothing is measured from it unless you also choose eye tracking or video analysis.",$run.recordVideo,enabled:MediaSession.cameraAvailable)
                     choice("Analyze my video on this device",run.recordVideo ? "After the film, Apple Vision looks for changes in face visibility, hand position and posture. Video and analysis stay on this device." : "Needs a video of you.",$run.analyzeVideo,enabled:run.recordVideo)
                     choice("Record my voice","Keeps audio from the microphone while you watch. The camera stays off unless you choose it. You’ll be asked for microphone access before the film starts.",$run.recordAudio,enabled:true)

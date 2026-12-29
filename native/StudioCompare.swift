@@ -170,7 +170,7 @@ struct CutComparisonPanel:View {
                         HStack {ProgressView().controlSize(.small);Text("Comparing movement…").foregroundStyle(.secondary)}
                     }
                     if let found=desk.found {CutChangeList(changes:found,first:names[0],other:names[1],time:studio.time,clock:studio.clock,watch:studio.watch(from:to:),desk:studio.scenes,note:note)}
-                    if first.measured || other.measured {eyes(c,first,other,span)} else {Text(AudienceGap.eyes).font(.callout).foregroundStyle(.secondary)}
+                    if first.measured || other.measured {eyes(c,first,other,span)} else {Text(first.sided || other.sided ? AudienceGap.sides:AudienceGap.eyes).font(.callout).foregroundStyle(.secondary)}
                     ForEach(c.caveats,id:\.self){Text($0.rawValue).foregroundStyle(gold).fixedSize(horizontal:false,vertical:true)}
                 }
             }

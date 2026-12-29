@@ -9,7 +9,7 @@ enum StudioSide:String,Codable {
         case .left:self = .left
         case .middle:self = .middle
         case .right:self = .right
-        case .outside:self = .outside
+        case .edge,.outside:self = .outside
         case .between,.unseen:self = .unclear
         }
     }
@@ -497,12 +497,12 @@ extension StudioPackage {
         let gaze=report.gaze
         let samples=report.samples.filter{$0.t.isFinite && $0.t>=0 && $0.t<duration}.sorted{$0.t<$1.t}
         var on=[Double](repeating:0,count:count),outside=on,face=on,sumX=on,sumY=on
-        var held=[[StudioSide:Double]](repeating:[:],count:count)
+        var held=[[StudioSide:Double]](repeating:[:],count:count),spots=[[(Point,Double)]](repeating:[],count:count)
         var tracked=[[Sample]](repeating:[],count:count)
         for (i,s) in samples.enumerated() {
             let end=s.t+ra_sample_duration(s.t,i+1<samples.count ? samples[i+1].t:duration)
             let point=gaze ? s.point.flatMap{$0.x.isFinite && $0.y.isFinite ? $0:nil}:nil
-            let side:StudioSide?=point.map{$0.near ? StudioSide(Report.Side($0.x)):.outside} ?? (report.sides ? s.side.map{StudioSide(Report.Side($0))}:nil)
+            let side:StudioSide?=point.map{$0.inside ? StudioSide(Report.Side($0.x)):.outside} ?? (report.sides ? s.side.map{StudioSide(Report.Side($0))}:nil)
             if s.yaw != nil {tracked[min(count-1,Int(s.t))].append(s)}
             var a=s.t
             while a<end {
@@ -511,7 +511,7 @@ extension StudioPackage {
                 if s.yaw != nil {face[k]+=b-a}
                 if let side {held[k][side,default:0]+=b-a}
                 if let p=point {
-                    if p.inside {on[k]+=b-a;sumX[k]+=p.x*(b-a);sumY[k]+=p.y*(b-a)}
+                    if p.inside {on[k]+=b-a;sumX[k]+=p.x*(b-a);sumY[k]+=p.y*(b-a);spots[k].append((p,b-a))}
                     else {outside[k]+=b-a}
                 }
                 a=b
@@ -524,8 +524,13 @@ extension StudioPackage {
             var bin=StudioBin(second:k,span:span,on:seen,outside:away,unknown:DeliveryWriter.rounded(max(0,span-seen-away),4),
                               face:DeliveryWriter.rounded(min(face[k],span),4))
             if seen>0 {
-                bin.x=DeliveryWriter.rounded(min(1,max(0,sumX[k]/on[k])),3)
-                bin.y=DeliveryWriter.rounded(min(1,max(0,sumY[k]/on[k])),3)
+                let x=sumX[k]/on[k],y=sumY[k]/on[k]
+                // An average between two places is a place nobody looked at.
+                let near=spots[k].filter{abs($0.0.x-x)<=Report.reach.x && abs($0.0.y-y)<=Report.reach.y}.reduce(0){$0+$1.1}
+                if near>on[k]/2 {
+                    bin.x=DeliveryWriter.rounded(min(1,max(0,x)),3)
+                    bin.y=DeliveryWriter.rounded(min(1,max(0,y)),3)
+                }
             }
             bin.side=StudioSide.most(held[k],of:span)
             let prior=(max(0,k-3)..<k).map{tracked[$0]}
