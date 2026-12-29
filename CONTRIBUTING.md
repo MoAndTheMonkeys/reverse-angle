@@ -50,7 +50,7 @@ None of them turns on a camera or a recording: the viewer still makes each choic
 |---|---|
 | Are calibration and uncertainty rules preserved? | Checks, DriftChecks |
 | Do provisional points stay private across all results? | DeliveryChecks, AudienceChecks |
-| Does the head placement ask for the right movement, does every light sound once, do poses pause the film without blocking it, and does the reveal page hold the whole run? | PlacementChecks. The page’s own verdict rules are tested by `node --test tests/reveal.test.mjs`. |
+| Does the head placement ask for the right movement, does the gold head wait for a viewer who falls behind, does every light sound once, do poses pause the film without blocking it, and does the reveal page hold the whole run? | PlacementChecks. The page’s own verdict rules are tested by `node --test tests/reveal.test.mjs`. |
 | Does the whole head survive a session, and do the saved head, eyes and screen lead back to the light the viewer looked at? | HeadChecks |
 | Does single-session review work with and without a movie? | ReviewChecks, FlowChecks |
 | Does the film clock survive a pause or interruption? | FlowChecks, LifecycleChecks |

@@ -13,11 +13,12 @@ import AVFoundation
     }
     static func seats(){
         let centre=(x:-0.13,y:0.0)
-        let ideal=HeadPlace.measured(eye:(-0.13,HeadPlace.rise),depth:HeadPlace.distance,normal:(0,1),centre:centre)
-        check(abs(ideal.x)<0.001 && abs(ideal.y)<0.001 && abs(ideal.near-1)<0.001 && abs(ideal.turn)<0.001,"a head in front of the screen's middle is in place, wherever the camera sits")
-        check(HeadPlace.measured(eye:(0.02,0.06),depth:0.58,normal:(0,1),centre:centre).x>0.9,"right of the middle is positive")
-        check(HeadPlace.measured(eye:(-0.13,0.06),depth:0.58,normal:(0.26,0.97),centre:centre).turn>14,"a turn to the right is positive")
-        check(HeadPlace.boxed(midX:0.3,midY:0.5,width:0.17,yaw:0).x>1,"the picture's left is the viewer's right on the Mac")
+        let ideal=HeadPlace.measured(eye:(-0.13,HeadPlace.rise),depth:HeadPlace.distance,normal:(0,-sin(atan2(HeadPlace.rise,HeadPlace.distance)),cos(atan2(HeadPlace.rise,HeadPlace.distance))),centre:centre)
+        check(abs(ideal.x)<0.001 && abs(ideal.y)<0.001 && abs(ideal.near-1)<0.001 && abs(ideal.turn)<0.001 && abs(ideal.nod)<0.001,"a head in front of the screen's middle is in place, wherever the camera sits")
+        check(HeadPlace.measured(eye:(0.02,0.06),depth:0.58,normal:(0,0,1),centre:centre).x>0.9,"right of the middle is positive")
+        check(HeadPlace.measured(eye:(-0.13,0.06),depth:0.58,normal:(0.26,0,0.97),centre:centre).turn>14,"a turn to the right is positive")
+        check(HeadPlace.measured(eye:(-0.13,0),depth:0.58,normal:(0,0.26,0.97),centre:centre).nod>14 && HeadPlace.boxed(midX:0.5,midY:0.5,width:0.17,yaw:0,pitch:0.2).nod < -11,"a look up is positive on both cameras")
+        check(HeadPlace.boxed(midX:0.3,midY:0.5,width:0.17,yaw:0,pitch:0).x>1,"the picture's left is the viewer's right on the Mac")
     }
     static func cues(){
         check(after(.centre,HeadPlace()).done,"a still head in place finishes")
@@ -39,6 +40,39 @@ import AVFoundation
         check(before>0.2 && p.progress==before,"a blink of the tracker keeps the ring")
         for i in 27...45 {p.see(nil,at:Double(i)/30)}
         check(p.progress==0 && p.cue == .find,"a lost face empties the ring")
+    }
+    // A viewer who copies the gold head with their own delay, from their own seat.
+    static func copy(_ delay:Double,seat:HeadPlace=HeadPlace(),limit:Double=60,_ slip:(Double)->HeadPlace?={_ in HeadPlace()})->(p:Placement,seconds:Double,trail:[HeadPlace]) {
+        var p=Placement(.circle,neutral:seat),head=seat,t=0.0,trail=[HeadPlace]()
+        while !p.done && t<limit {
+            head.turn+=(seat.turn+p.guide.turn-head.turn)*min(1,1/30/delay);head.nod+=(seat.nod+p.guide.nod-head.nod)*min(1,1/30/delay)
+            var shown=slip(t).map{HeadPlace(x:head.x,y:head.y,near:head.near,turn:head.turn+$0.turn,nod:head.nod+$0.nod)}
+            shown?.x=seat.x
+            p.see(shown,at:t);trail.append(p.guide);t+=1.0/30
+        }
+        return (p,t,trail)
+    }
+    static func circles(){
+        let good=copy(0.2)
+        check(good.p.done && (9...13).contains(good.seconds) && good.p.typicalGap!<5,"a viewer who follows is done in about ten seconds: \(good.seconds) at \(good.p.typicalGap ?? -1) degrees")
+        let turns=good.trail.map(\.turn),nods=good.trail.map(\.nod)
+        check(turns.min()! < -15 && turns.max()!>15 && nods.min()! < -9 && nods.max()!>9 && abs(turns.last!)<0.01 && abs(nods.last!)<0.01,"the gold head looks every way and ends in the middle")
+        check(turns.firstIndex{$0 < -8}!<turns.firstIndex{$0>8}!,"it starts to the viewer's left")
+        let odd=copy(0.2,seat:HeadPlace(x:0.3,near:1.1,turn:7,nod:-12))
+        check(odd.p.done && abs(odd.seconds-good.seconds)<0.5,"a viewer who sits crooked follows as easily: \(odd.seconds)")
+        let slow=copy(0.9)
+        check(slow.p.done && slow.seconds>good.seconds+1,"the gold head slows down for a slow viewer: \(slow.seconds)")
+        var stuck=Placement(.circle,neutral:HeadPlace())
+        for i in 0..<300 {stuck.see(HeadPlace(turn:20),at:Double(i)/30)}
+        check(stuck.progress==0 && stuck.guide==HeadPlace() && stuck.cue == .turnLeft && !stuck.done,"it waits for a viewer who is lost, and says the way back")
+        for i in 300..<310 {stuck.see(HeadPlace(nod:-20),at:Double(i)/30)}
+        for i in 310..<330 {stuck.see(HeadPlace(nod:-20),at:Double(i)/30)}
+        check(stuck.cue == .lookUp,"up and down have their own words: \(stuck.cue)")
+        var seen=0.0
+        let blink=copy(0.2){t in let gone=(5.0..<6.5).contains(t);if gone {seen=t};return gone ? nil:HeadPlace()}
+        check(blink.p.done && seen>6 && blink.seconds<good.seconds+2.5,"a lost face pauses the circle and does not start it again: \(blink.seconds)")
+        let wrong=copy(0.2,limit:20){_ in HeadPlace(turn:14)}
+        check(!wrong.p.done && wrong.p.progress==0,"a head that stays off never fills the ring")
     }
     static func bells(){
         let notes=(0..<13).map{Bell.note($0,of:13)}
@@ -79,7 +113,15 @@ import AVFoundation
         check(run.phase == .placing && run.chime.played.isEmpty,"the head comes before the lights")
         for i in 0..<90 {run.read(eye(Point(x:0.5,y:0.5),HeadPlace(),run.now+Double(i)/30))}
         run.update()
-        check(run.phase == .opening && run.chime.played==[.placed] && run.neutral != nil,"a placed head starts the lights with a sound")
+        check(run.phase == .placing && run.placement?.pose == .circle && run.chime.played==[.placed] && run.neutral != nil,"a placed head goes on to the circle with a sound")
+        // Replayed from the recent past, so the clocks still run forward into the film.
+        var clock=run.now-20
+        while run.placement?.pose == .circle && run.placement?.done == false && clock<run.now {
+            let g=run.placement!.guide
+            run.read(eye(Point(x:0.5,y:0.5),HeadPlace(turn:g.turn,nod:g.nod),clock));clock+=1.0/30
+        }
+        run.update()
+        check(run.phase == .opening && run.placement==nil && run.chime.played==[.placed,.placed],"a finished circle starts the lights: \(run.phase)")
         run.chime.forget()
         lights(run)
         check(run.phase == .film,"the lights lead to the film")
@@ -130,6 +172,17 @@ import AVFoundation
         run.warmup=run.now-Screening.placingSeconds-1
         run.update()
         check(run.phase == .opening,"a head that never fits still gets the lights")
+        run.place()
+        for i in 0..<90 {run.read(eye(Point(x:0.5,y:0.5),HeadPlace(),run.now+Double(i)/30))}
+        run.update()
+        check(run.placement?.pose == .circle,"the circle follows the seat")
+        run.warmup=run.now-Screening.circlingSeconds-1
+        run.update()
+        check(run.phase == .opening,"a viewer who cannot follow the circle still gets the lights")
+        run.retried=true;run.place()
+        for i in 0..<90 {run.read(eye(Point(x:0.5,y:0.5),HeadPlace(),run.now+Double(i)/30))}
+        run.update()
+        check(run.phase == .opening,"a second try skips the circle")
         run.home()
         let stopped=try room(scratch,film)
         stopped.place();stopped.stopCapture()
@@ -167,7 +220,7 @@ import AVFoundation
     @MainActor static func main() async throws {
         let scratch=URL(fileURLWithPath:CommandLine.arguments[1],isDirectory:true)
         let clip=URL(fileURLWithPath:CommandLine.arguments[0]).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("rehearsal.mp4")
-        seats();cues();bells()
+        seats();cues();circles();bells()
         try patience(scratch,clip)
         try await flow(scratch,clip)
         try developer(scratch)
