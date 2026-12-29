@@ -132,7 +132,8 @@ import CoreVideo
         let answer=Screening.depart([run]){replied=true}
         check(answer == .wait && !replied,"quitting during the save waits")
         run.leave()
-        try FileManager.default.copyItem(at:store.root,to:copy)
+        // A kill leaves one moment on disk. A copy file by file mixes moments, and fails when the save replaces a file under it.
+        check(clonefile(store.root.path,copy.path,0)==0,"the disk is caught at one moment of the save")
         let killed=SessionStore(root:copy,reserve:0)
         killed.prepare()
         let kept=killed.reports().first{$0.id==id}

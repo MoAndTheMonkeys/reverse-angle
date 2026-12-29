@@ -9,53 +9,31 @@ let paper=Color(red:0.065,green:0.083,blue:0.094)
 
 /// The app's symbol, drawn from the shapes of IconSmall.svg so the test builds, which carry no asset catalog, show it too.
 struct Mark:View {
-    private static let plum=Color(red:0x27/255,green:0x17/255,blue:0x2C/255),coral=Color(red:1,green:0x53/255,blue:0x41/255)
-    private static let amber=Color(red:1,green:0xBE/255,blue:0x63/255),cream=Color(red:1,green:0xF3/255,blue:0xCB/255)
-    private static func at(_ x:Double,_ y:Double)->CGPoint {CGPoint(x:x,y:y)}
-    private static func band(_ left:Double,_ right:Double,_ top:Double,_ topBend:Double,_ low:Double,_ lowBend:Double)->Path {
+    private static let night=Color(red:0x11/255,green:0x13/255,blue:0x1B/255),coral=Color(red:1,green:0x65/255,blue:0x69/255)
+    private static let yellow=Color(red:1,green:0xD0/255,blue:0x70/255)
+    private static func disc(_ x:Double,_ y:Double,_ r:Double)->Path {Path(ellipseIn:CGRect(x:x-r,y:y-r,width:r*2,height:r*2))}
+    private static func box(_ x:Double,_ y:Double,_ w:Double,_ h:Double,_ r:Double)->Path {Path(roundedRect:CGRect(x:x,y:y,width:w,height:h),cornerRadius:r)}
+    private static let hump=Path {p in
+        p.move(to:CGPoint(x:162,y:100));p.addLine(to:CGPoint(x:185,y:54));p.addQuadCurve(to:CGPoint(x:194,y:48),control:CGPoint(x:188,y:48))
+        p.addLine(to:CGPoint(x:318,y:48));p.addQuadCurve(to:CGPoint(x:327,y:54),control:CGPoint(x:324,y:48))
+        p.addLine(to:CGPoint(x:350,y:100));p.closeSubpath()
+    }
+    private static func viewer(_ x:Double)->Path {
         Path {p in
-            p.move(to:at(left,top));p.addQuadCurve(to:at(right,top),control:at(512,topBend))
-            p.addLine(to:at(right,low));p.addQuadCurve(to:at(left,low),control:at(512,lowBend));p.closeSubpath()
+            p.move(to:CGPoint(x:x-60,y:414));p.addArc(center:CGPoint(x:x,y:414),radius:60,startAngle:.degrees(180),endAngle:.degrees(0),clockwise:false)
+            p.addLine(to:CGPoint(x:x+60,y:434));p.addQuadCurve(to:CGPoint(x:x+46,y:448),control:CGPoint(x:x+60,y:448))
+            p.addLine(to:CGPoint(x:x-46,y:448));p.addQuadCurve(to:CGPoint(x:x-60,y:434),control:CGPoint(x:x-60,y:448));p.closeSubpath()
         }
     }
-    private static let curtain=Path {p in
-        p.move(to:at(75,139));p.addQuadCurve(to:at(274,179),control:at(154,161))
-        p.addCurve(to:at(141,436),control1:at(263,286),control2:at(222,384))
-        p.addCurve(to:at(207,658),control1:at(184,503),control2:at(202,577))
-        p.addQuadCurve(to:at(75,686),control:at(141,669));p.closeSubpath()
-    }
-    private static let leftEye=Path {p in
-        p.move(to:at(235,385));p.addCurve(to:at(486,356),control1:at(304,339),control2:at(401,330))
-        p.addCurve(to:at(354,556),control1:at(507,474),control2:at(448,556))
-        p.addCurve(to:at(235,385),control1:at(270,556),control2:at(217,488));p.closeSubpath()
-    }
-    private static let rightEye=Path {p in
-        p.move(to:at(531,342));p.addCurve(to:at(775,350),control1:at(590,281),control2:at(703,280))
-        p.addCurve(to:at(664,556),control1:at(821,462),control2:at(756,556))
-        p.addCurve(to:at(531,342),control1:at(572,556),control2:at(516,476));p.closeSubpath()
-    }
-    private static let seat=Path {p in
-        p.move(to:at(0,126));p.addLine(to:at(0,57));p.addCurve(to:at(57,0),control1:at(0,17),control2:at(18,0))
-        p.addLine(to:at(97,0));p.addCurve(to:at(154,57),control1:at(136,0),control2:at(154,17));p.addLine(to:at(154,126));p.closeSubpath()
-    }
-    private static let mirror=CGAffineTransform(a:-1,b:0,c:0,d:1,tx:1024,ty:0)
-    private static let middleSeat=CGAffineTransform(translationX:406,y:711).scaledBy(x:1.37,y:1.08)
-    private static let sideSeat=CGAffineTransform(translationX:131,y:733).rotated(by:-4 * .pi/180).scaledBy(x:1.37,y:1.08)
     var body:some View {
         Canvas {c,size in
-            c.scaleBy(x:size.width/1024,y:size.height/1024)
-            c.fill(Path(roundedRect:CGRect(x:0,y:0,width:1024,height:1024),cornerRadius:236),with:.color(Self.plum))
-            c.translateBy(x:0,y:25)
-            c.fill(Self.band(141,883,177,262,668,608),with:.color(Self.amber))
-            c.fill(Self.band(130,894,240,340,619,512),with:.color(Self.plum))
-            for side in [CGAffineTransform.identity,Self.mirror] {
-                c.fill(Self.curtain.applying(side),with:.color(Self.coral))
-                c.fill(Self.seat.applying(Self.sideSeat.concatenating(side)),with:.color(Self.coral))
+            c.scaleBy(x:size.width/512,y:size.height/512)
+            c.fill(Self.box(0,0,512,512,112),with:.color(Self.night))
+            for shape in [Self.hump,Self.box(64,98,384,220,36),Self.disc(66,206,38),Self.disc(446,206,38),Self.viewer(124),Self.viewer(256),Self.viewer(388)] {
+                c.fill(shape,with:.color(Self.coral))
             }
-            c.fill(Self.seat.applying(Self.middleSeat),with:.color(Self.coral))
-            c.fill(Self.leftEye,with:.color(Self.cream));c.fill(Self.rightEye,with:.color(Self.cream))
-            c.fill(Path(ellipseIn:CGRect(x:299,y:367,width:136,height:154)),with:.color(Self.plum))
-            c.fill(Path(ellipseIn:CGRect(x:576,y:345,width:144,height:172)),with:.color(Self.plum))
+            c.fill(Self.disc(256,208,74),with:.color(Self.night))
+            c.fill(Self.disc(276.35,193.94,37),with:.color(Self.yellow))
         }
     }
 }
