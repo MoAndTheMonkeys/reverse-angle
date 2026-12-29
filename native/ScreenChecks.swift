@@ -475,10 +475,10 @@ import Vision
         var aside=Placement(.circle,neutral:HeadPlace())
         for i in 0..<30 {aside.see(HeadPlace(x:0.4,turn:-15),at:Double(i)/30)}
         precondition(aside.cue == .turnRight && HeadDrawing(aside.viewer!,side:400).nose.x<HeadDrawing(aside.guide,side:400).nose.x-20,"the arrow points the way the words say")
-        let along=try words("circle-together",output),behind=try words("circle-behind",output)
+        let along=try words("circle-together",output,bottom:0.16),behind=try words("circle-behind",output,bottom:0.16)
         precondition(along.contains{$0.contains("Follow the gold head")} && along.contains{$0.contains("Keep your eyes on the dot")},"the circle says what to do: \(along)")
         precondition(behind.contains{$0.contains("Turn right")} && behind.contains{$0.contains("waits for you")},"and which way is back: \(behind)")
-        let asked=try words("placing-left",output)
+        let asked=try words("placing-left",output,bottom:0.16)
         precondition(asked.contains{$0.contains("Turn left")},"the viewer reads one short instruction: \(asked)")
         let films=scratch.appendingPathComponent("films"),settings=UserDefaults(suiteName:"screens-developer")!
         defer {settings.removePersistentDomain(forName:"screens-developer")}
@@ -533,8 +533,10 @@ import Vision
         for width in [1240.0,960] {try shoot(StudioView(studio:studio,explore:{}),CGSize(width:width,height:1000),"studio-import-messages-\(Int(width))",output)}
         studio.close()
     }
-    static func words(_ name:String,_ output:URL) throws->[String] {
+    // The reader misses words beside a moving drawing in some frames, so a check can name the share of the picture, from the bottom, that holds them.
+    static func words(_ name:String,_ output:URL,bottom:Double=1) throws->[String] {
         let request=VNRecognizeTextRequest()
+        request.regionOfInterest=CGRect(x:0,y:0,width:1,height:bottom)
         request.usesLanguageCorrection=false
         try VNImageRequestHandler(url:output.appendingPathComponent(name+".png")).perform([request])
         return (request.results ?? []).sorted{$0.boundingBox.maxY>$1.boundingBox.maxY}.compactMap{$0.topCandidates(1).first?.string}
