@@ -125,8 +125,8 @@ struct ReportView:View {
         if !report.complete {Text("Partial session").foregroundStyle(gold)}
         if run.cameraActive {
             Label(String(format:"%.1f%% face coverage",100*report.faceSeconds/max(0.01,report.duration)),systemImage:"person.crop.rectangle")
-            Label("Eye tracking · "+report.eyeSummary,systemImage:report.placed ? "eye":"eye.slash")
-                .foregroundStyle(report.placed ? mint:Color.secondary)
+            Label("Eye tracking · "+report.eyeSummary,systemImage:report.unchecked ? "eye.trianglebadge.exclamationmark":report.placed ? "eye":"eye.slash")
+                .foregroundStyle(report.unchecked ? gold:report.placed ? mint:Color.secondary)
         }else{Text("Eye tracking off")}
     }
 
@@ -136,11 +136,11 @@ struct ReportView:View {
             ZStack {
                 Color.black
                 MovieSurface(player:run.player)
-                if run.showGaze,report.gaze,let p=report.smoothed(run.elapsed),p.inside {
+                if run.showGaze,report.pointed,let p=report.smoothed(run.elapsed),p.inside {
                     Circle().stroke(gold,lineWidth:4).frame(width:36,height:36)
                         .shadow(color:.black.opacity(0.8),radius:2)
                         .position(x:f.minX+p.x*f.width,y:f.minY+p.y*f.height)
-                }else if run.showGaze,report.sides,let x=report.smoothedSide(run.elapsed),(0...1).contains(x) {
+                }else if run.showGaze,report.placed,let x=report.smoothedSide(run.elapsed),(0...1).contains(x) {
                     SideBand(x:x).frame(width:f.width,height:f.height).position(x:f.midX,y:f.midY)
                 }
             }

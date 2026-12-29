@@ -64,10 +64,22 @@ import AVFoundation
         func unknown(_ run:Screening,_ why:String) async throws {
             precondition(run.phase == .done && run.issue==nil && run.stopped.isEmpty,"\(why): the guest is done")
             precondition(!run.report.gaze && !run.report.invalidated && run.report.complete && run.report.faceSeconds>20,"\(why): only eye positions are lost")
-            precondition(run.report.trouble.isEmpty && run.report.info.contains("Eye tracking unknown"),"\(why): \(run.report.info)")
+            precondition(run.report.trouble.isEmpty && [Screening.unchecked,Screening.unmatched].contains(where:{run.report.info.contains($0)}),"\(why): \(run.report.info)")
             try await settle(run){run.receipt.hasPrefix("Saved and verified")}
             let saved=try store.load(run.report.id)
-            precondition(!saved.gaze && saved.samples.allSatisfy{$0.point==nil} && saved.faceSeconds>20,"\(why): saved without eye positions")
+            precondition(!saved.placed && saved.samples.allSatisfy{$0.point==nil && $0.across==nil} && saved.faceSeconds>20,"\(why): saved without eye positions")
+            run.home()
+        }
+        func unchecked(_ run:Screening,_ why:String,full:Bool=true) async throws {
+            precondition(run.phase == .done && run.issue==nil && run.stopped.isEmpty,"\(why): the guest is done")
+            precondition(run.report.trouble.isEmpty && run.report.info.contains(Screening.unchecked),"\(why): \(run.report.info)")
+            try await settle(run){run.receipt.hasPrefix("Saved and verified")}
+            let saved=try store.load(run.report.id)
+            precondition(saved.unchecked && saved.pointed==full && !saved.gaze && !saved.sides && saved.placedSeconds>23,"\(why): the measured positions are kept as unchecked")
+            precondition(saved.at(5)?.side==0.4 && (saved.at(5)?.point != nil)==full && saved.eyeSummary.contains("Not checked at the end"),"\(why): the replay shows them with a label: \(saved.eyeSummary)")
+            precondition(saved.on==0 && saved.off==0 && saved.unknown==24,"\(why): totals stay unknown")
+            let sent=try StudioPackage(report:saved,study:"S",cut:"C",site:"L",participant:"")
+            precondition(sent.bins.allSatisfy{$0.on==0 && $0.outside==0 && $0.unknown==$0.span && $0.x==nil && $0.y==nil},"\(why): the studio receives no unchecked position")
             run.home()
         }
         let passed=try watched(store)
@@ -87,13 +99,16 @@ import AVFoundation
 
         let skipped=try watched(store)
         skipped.skipCheck()
-        try await unknown(skipped,"skipped")
+        try await unchecked(skipped,"skipped")
+        let half=try watched(store,flat:true)
+        half.skipCheck()
+        try await unchecked(half,"skipped with left and right only",full:false)
         let silent=try watched(store)
         silent.warmup=silent.now-Screening.offerSeconds-1
         silent.update()
         silent.warmup=silent.now-7
         silent.update()
-        try await unknown(silent,"left before the light")
+        try await unchecked(silent,"left before the light")
         let eager=try watched(store)
         eager.acceptCheck()
         precondition(eager.phase == .closing,"a guest can start the check at once")
@@ -106,7 +121,18 @@ import AVFoundation
         gone.acceptCheck()
         gone.warmup=gone.now-7
         gone.update()
-        try await unknown(gone,"walked away")
+        try await unchecked(gone,"walked away")
+        for (shift,why) in [(0.3,"stopped after a missed light"),(0,"stopped after a good light")] {
+            let run=try watched(store)
+            run.acceptCheck()
+            run.started=run.now-0.05
+            for i in 0..<9 {
+                let p=Calibration.path[9]
+                run.read(Reading(features:[(p.x+shift)*0.3,p.y*0.2,0,0,0,0],depth:0.6,closed:false,mouth:0.1,brow:0.1,clock:run.started+(0.5+Double(i)*0.045)*Calibration.step))
+            }
+            run.stopCapture()
+            if shift==0 {try await unchecked(run,why)} else {try await unknown(run,why)}
+        }
         for accepted in [false,true] {
             let events:[(String,(Screening)->Void)]=[("camera failure",{$0.failure("The camera stopped.")}),("moved screen",{$0.geometryChanged()}),
                 ("app in background",{$0.interrupt("Screening interrupted. Partial results only.")}),("stop recording",{$0.stopCapture()})]
@@ -115,7 +141,7 @@ import AVFoundation
                 if accepted {run.acceptCheck()}
                 event(run)
                 precondition(!run.report.info.contains("Partial"),"the whole film was kept")
-                try await unknown(run,why)
+                try await unchecked(run,why)
             }
         }
         for (flatStart,flatEnd) in [(true,true),(true,false),(false,true)] {
@@ -123,7 +149,7 @@ import AVFoundation
             precondition(run.phase == .offer,"left and right alone earn the closing check")
             run.acceptCheck()
             lights(run,9,flat:flatEnd)
-            precondition(run.phase == .done && !run.report.gaze && run.report.sides && run.report.sideSeconds>23,"left and right count when only up and down fails")
+            precondition(run.phase == .done && !run.report.gaze && run.report.sides && run.report.placedSeconds>23,"left and right count when only up and down fails")
             precondition(run.report.info.contains(Screening.sidesOnly) && run.report.trouble.isEmpty && run.report.eyeSummary.hasPrefix("Left and right only"),"the report says what is missing: \(run.report.info) \(run.report.eyeSummary)")
             try await settle(run){run.receipt.hasPrefix("Saved and verified")}
             let saved=try store.load(run.report.id)

@@ -113,6 +113,15 @@ struct Calibration {
         }
         return errors.max()
     }
+    // The closing check may stop halfway. A light that was already missed by too much still counts against it.
+    func closingAcross()->Double? {
+        if let all=across() {return all}
+        let errors=Self.checks.compactMap{i->Double? in
+            let e=groups[i].compactMap(estimate).map{abs($0.x-Self.path[i].x)}
+            return e.count<4 ? nil:middle(e)
+        }
+        return errors.max().flatMap{Report.within($0) ? nil:$0}
+    }
 }
 
 struct Report:Codable,Identifiable {
@@ -173,37 +182,51 @@ struct Report:Codable,Identifiable {
             on=totals[0];off=totals[1]
         }
     }
-    private var eligible:EyeTime? {
-        guard whole,Self.within(startError),Self.within(endError) else{return nil}
-        let time=support ?? EyeTime(samples,duration:duration)
-        return time.on+time.off>=Self.minimumCoverage*duration ? time:nil
+    private struct Eyes {
+        let full,checked:Bool
+        let time:EyeTime
+        var seconds:Double {time.on+time.off}
     }
-    private var eligibleSides:EyeTime? {
-        guard whole,Self.within(startAcross),Self.within(endAcross),eligible==nil else{return nil}
-        let time=sideSupport ?? EyeTime(samples,duration:duration,sides:true)
-        return time.on+time.off>=Self.minimumCoverage*duration ? time:nil
+    // A missing closing check leaves the positions unchecked. A failed one hides them.
+    private var eyes:Eyes? {
+        guard whole else{return nil}
+        func enough(full:Bool,checked:Bool)->Eyes? {
+            let time=full ? support ?? EyeTime(samples,duration:duration):sideSupport ?? EyeTime(samples,duration:duration,sides:true)
+            let found=Eyes(full:full,checked:checked,time:time)
+            return found.seconds>=Self.minimumCoverage*duration ? found:nil
+        }
+        let start=Self.within(startError),across=Self.within(startAcross)
+        if start,Self.within(endError),let found=enough(full:true,checked:true) {return found}
+        if across,Self.within(endAcross),let found=enough(full:false,checked:true) {return found}
+        guard endError==nil,endAcross==nil else{return nil}
+        if start,let found=enough(full:true,checked:false) {return found}
+        return across ? enough(full:false,checked:false):nil
     }
     private var whole:Bool {complete && !invalidated && camera != "Off" && duration.isFinite && duration>0}
     static func within(_ error:Double?)->Bool {error.map{(0...tolerance).contains($0)} ?? false}
-    var gaze:Bool {eligible != nil}
-    var sides:Bool {eligibleSides != nil}
-    var sideSeconds:Double {eligibleSides.map{$0.on+$0.off} ?? 0}
-    var on:Double {eligible?.on ?? 0}
-    var off:Double {eligible?.off ?? 0}
+    private var counted:EyeTime? {eyes.flatMap{$0.full && $0.checked ? $0.time:nil}}
+    var gaze:Bool {counted != nil}
+    var sides:Bool {eyes.map{!$0.full && $0.checked} ?? false}
+    var placed:Bool {eyes != nil}
+    var pointed:Bool {eyes?.full ?? false}
+    var unchecked:Bool {eyes.map{!$0.checked} ?? false}
+    var placedSeconds:Double {eyes?.seconds ?? 0}
+    var on:Double {counted?.on ?? 0}
+    var off:Double {counted?.off ?? 0}
     var unknown:Double {max(0,duration-on-off)}
     func reviewed()->Report {
         var r=self
-        let time=eligible,side=eligibleSides
-        if time==nil && samples.contains(where:{$0.side != nil}) {
+        let eyes=eyes,none=EyeTime([],duration:duration)
+        if eyes?.full != true && samples.contains(where:{$0.side != nil}) {
             r.samples=samples.map{s in
                 var s=s
-                s.across=side==nil ? nil:s.side
+                s.across=eyes==nil ? nil:s.side
                 s.point=nil
                 return s
             }
         }
-        r.support=time ?? EyeTime([],duration:duration)
-        r.sideSupport=side ?? EyeTime([],duration:duration)
+        r.support=eyes.flatMap{$0.full ? $0.time:nil} ?? none
+        r.sideSupport=eyes.flatMap{$0.full ? nil:$0.time} ?? none
         r.savedOn=r.on;r.savedOff=r.off;r.savedUnknown=r.unknown
         return r
     }
@@ -252,8 +275,8 @@ struct Report:Codable,Identifiable {
         while l<r {let m=(l+r)/2;if samples[m].t<=time {l=m+1}else{r=m}}
         guard l>0,time<duration,time<samples[l-1].t+0.2 else{return nil}
         var sample=samples[l-1]
-        if !gaze {
-            sample.across=sides ? sample.side:nil
+        if !pointed {
+            sample.across=placed ? sample.side:nil
             sample.point=nil
         }
         return sample
@@ -1101,7 +1124,8 @@ private extension Sample {
     static let offerSeconds=12.0
     var offerLeft:Int {max(0,Int((warmup+Self.offerSeconds-now).rounded(.up)))}
     nonisolated static let sidesOnly="Left and right only. Up and down did not pass its check."
-    nonisolated static let unchecked="No closing check. Eye tracking unknown."
+    nonisolated static let unchecked="No closing check, so eye positions do not count."
+    nonisolated static let unmatched="Closing check not passed. Eye tracking unknown."
     private var guestCheck:Bool {!diagnosticTest && (phase == .offer || phase == .closing)}
     private var offersCheck:Bool {
         var passed=report
@@ -1121,7 +1145,8 @@ private extension Sample {
     }
     func skipCheck(){
         guard guestCheck else{return}
-        report.record(Self.unchecked)
+        if phase == .closing {report.endAcross=calibration.closingAcross()}
+        report.record(report.endAcross==nil ? Self.unchecked:Self.unmatched)
         finish()
     }
     func finish(){
@@ -1252,7 +1277,7 @@ private extension Sample {
                 play()
             } else if phase == .closing && progress>=4 {
                 report.endError=calibration.check(aspect:report.aspect)
-                report.endAcross=calibration.across()
+                report.endAcross=calibration.closingAcross()
                 log("closing",report.endError)
                 log("closing.across",report.endAcross)
                 let full=Report.within(report.startError) && Report.within(report.endError)
@@ -1260,7 +1285,7 @@ private extension Sample {
                     if Report.within(report.startAcross) && Report.within(report.endAcross) {report.record(Self.sidesOnly)}
                     else {
                         if prompt(.closing) {return}
-                        report.record("Closing check not passed. Eye tracking unknown.")
+                        report.record(report.endError==nil && report.endAcross==nil ? Self.unchecked:Self.unmatched)
                     }
                 }
                 chime.play(.finished)
