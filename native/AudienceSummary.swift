@@ -64,7 +64,7 @@ extension StudioPackage {
         }
         let spans=mapping.spans.sorted{$0.source.lowerBound<$1.source.lowerBound}
         var out=[Int:StudioBin](minimumCapacity:own.count),moves=out,nearest=[Int:(share:Double,bin:StudioBin)]()
-        var first=0,held=[Int:[StudioSide:Double]]()
+        var first=0,held=[Int:[StudioSide:Double]](),places=nearest
         for b in own where b.span>0 {
             let from=Double(b.second),to=from+b.span
             while first<spans.count,spans[first].source.upperBound<=from {first+=1}
@@ -78,6 +78,7 @@ extension StudioPackage {
                     let part=StudioBin(second:s,span:share,on:b.on*k,outside:b.outside*k,unknown:b.unknown*k,face:b.face*k,x:b.x,y:b.y)
                     if let side=b.side {held[s,default:[:]][side,default:0]+=share}
                     out[s]=out[s].map{merge($0,part)} ?? part
+                    if b.on*k>places[s]?.share ?? 0 {places[s]=(b.on*k,b)}
                     if share>nearest[s]?.share ?? 0 {nearest[s]=(share,b)}
                 }
             }
@@ -87,6 +88,7 @@ extension StudioPackage {
             guard part.span>=0.5-1e-6,let move=moves[s] ?? nearest[s]?.bin else {out[s]=nil;continue}
             out[s]?.movementTested=move.movementTested;out[s]?.headTurn=move.headTurn;out[s]?.mouthChange=move.mouthChange
             out[s]?.side=held[s].flatMap{StudioSide.most($0,of:part.span)}
+            if part.on>0,let spot=places[s]?.bin {out[s]?.x=spot.x;out[s]?.y=spot.y}
         }
         return out
     }
@@ -101,7 +103,8 @@ struct Seat {
         on=b.on/b.span;outside=b.outside/b.span;unknown=b.unknown/b.span;face=min(1,b.face/b.span)
         tested=b.movementTested==true;head=b.headTurn ? 1:0;mouth=b.mouthChange ? 1:0
         if b.on>0,let x=b.x,let y=b.y,(0...1).contains(x),(0...1).contains(y) {point=(x,y)}
-        side=b.side
+        // Packages from before sides existed still count among the measured viewers.
+        side=b.side ?? (on+outside<0.5 ? nil:outside>on ? .outside:.unclear)
     }
     init(_ visits:[Seat]) {
         func mean(_ of:[Seat],_ value:KeyPath<Seat,Double>)->Double {of.isEmpty ? 0:of.reduce(0){$0+$1[keyPath:value]}/Double(of.count)}
@@ -161,7 +164,7 @@ struct AudienceSummary {
     let seconds:[AudienceSecond]
     let sessions,viewers,measurable:Int
     let measured,sided:Bool
-    // Two views that differ by one site or day would give a single viewer's side away by subtraction.
+    // Two views that differ by one site, day or unmatched session would give a single viewer's place away by subtraction.
     let whole:Bool
     let people:Int?
     let excluded:[AudienceExclusion:Int]
@@ -182,7 +185,7 @@ struct AudienceSummary {
         self.minimum=minimum
         let (chosen,excluded)=cohort(all,selection,align:align)
         self.excluded=excluded
-        let whole=selection.sites.isEmpty && selection.from==nil && selection.through==nil
+        let whole=selection.sites.isEmpty && selection.from==nil && selection.through==nil && excluded[.unaligned]==nil
         self.whole=whole
         sessions=chosen.count
         overlay = !chosen.isEmpty && chosen.allSatisfy{$0.1.overlay}
@@ -208,8 +211,8 @@ struct AudienceSummary {
                 on:measured ? mean(t.on,t.eligible) : nil,outside:measured ? mean(t.outside,t.eligible) : nil,
                 unknown:mean(t.unknown,t.eligible),picture:mean(t.picture,t.measured),face:mean(t.face,t.eligible),
                 headTurn:mean(t.head,t.tested),mouthChange:mean(t.mouth,t.tested),
-                cells:points>=minimum ? here.map{$0<minimum ? 0:$0} : nil,
-                withheldPoints:points>=minimum ? here.filter{$0<minimum}.reduce(0,+) : points,
+                cells:whole && points>=minimum ? here.map{$0<minimum ? 0:$0} : nil,
+                withheldPoints:!whole ? 0:points>=minimum ? here.filter{$0<minimum}.reduce(0,+) : points,
                 sided:t.sided,side:whole ? Self.shared(t,minimum):nil)
         }
         measured=seconds.contains{$0.measured>0}

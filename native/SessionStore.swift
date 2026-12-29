@@ -624,6 +624,7 @@ final class SessionStore {
         var places=[Double:Sample](),over=false
         for entry in back.entries {
             switch entry {
+            case .sample where over: return report
             case .sample(let s) where s.side != nil: places[s.t]=s
             case .event(let e) where e.name=="end": over=true
             case .event(let e) where over && !["offer","finish"].contains(e.name): return report

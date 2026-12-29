@@ -131,7 +131,7 @@ import AVFoundation
                 }
             }
         }
-        for (count,x,y,why) in [(1,0.3,0.0,"stopped after a missed light"),(1,0,0.4,"stopped after a light missed up and down"),(1,0,0,"stopped after a good light"),(4,0,0,"stopped during the last light")] {
+        for (count,x,y,why) in [(1,0.3,0.0,"stopped after a missed light"),(1,0,0.4,"stopped after a light missed up and down"),(1,0.1105,0.1462,"stopped after a light missed on the diagonal"),(1,0,0,"stopped after a good light"),(4,0,0,"stopped during the last light")] {
             for skip in [false,true] {
                 let run=try watched(store)
                 run.acceptCheck()
@@ -141,14 +141,20 @@ import AVFoundation
                 if x==0 && y==0 {try await unchecked(run,why)} else {try await unknown(run,why)}
             }
         }
-        for late in [false,true] {
+        for late in ["missed","retried","timed out"] {
             let run=try make(store,diagnosticTest:true)
             try run.record()
             run.phase = .opening
             lights(run,0)
-            run.readings=samples(24);run.elapsed=24
+            run.readings=samples(24).map{Sample(t:$0.t,point:Point(x:0.4,y:0.5),mouth:$0.mouth,brow:$0.brow,yaw:$0.yaw,pitch:$0.pitch)};run.elapsed=24
             run.endMovie()
-            if late {
+            precondition(run.report.endError==nil && run.phase == .closing,"a personal test goes on to its closing check")
+            if late=="timed out" {
+                run.warmup=run.now-7
+                run.update()
+                precondition(run.issue == .closing,"no face asks for another try")
+                run.retryCheck()
+            } else if late=="retried" {
                 lights(run,9,shift:0.3)
                 precondition(run.phase == .closing && run.issue == .closing,"a failed check asks for another try")
                 run.retryCheck()

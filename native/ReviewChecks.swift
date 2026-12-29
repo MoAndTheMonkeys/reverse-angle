@@ -39,7 +39,7 @@ import Foundation
         precondition(guided.horizontalTrack.isEmpty,"a stale track must not survive a failed check")
         guided.endError=nil
         precondition(guided.horizontalTrack.count==track.count && guided.eyeSummary.hasPrefix("Not checked at the end"),"a run without a closing check keeps its track, with a label")
-        precondition([-0.3,-0.1,0.1,0.3,0.5,0.68,0.9,1.1,1.3].map{Report.Side($0)}==[.outside,.left,.left,.between,.middle,.between,.right,.right,.outside],"words keep silent near a border")
+        precondition([-0.3,-0.1,0.1,0.3,0.5,0.68,0.9,1.1,1.3].map{Report.Side($0)}==[.outside,.edge,.left,.between,.middle,.between,.right,.edge,.outside],"words keep silent near a border")
         var jumpy=report
         jumpy.endError=0.04
         for i in jumpy.samples.indices {jumpy.samples[i].point=Point(x:(i<30 ? 0.2:0.8)+(i%2==0 ? 0.03:-0.03),y:0.5)}
@@ -52,6 +52,8 @@ import Foundation
         precondition(jumpy.reviewCSV(FilmClock()).components(separatedBy:"\r\n")[1].hasSuffix(",Right"),"the moment list says where the eyes were: \(jumpy.reviewCSV(FilmClock()))")
         jumpy.endError=nil
         precondition(jumpy.reviewCSV(FilmClock()).contains("Right, not checked at the end") && report.reviewCSV(FilmClock()).contains(",Unknown"),"the list carries the limit with the position")
+        jumpy.closingMissed=true
+        precondition(jumpy.eyeSummary=="Unknown · closing check missed" && jumpy.horizontalTrack.isEmpty,"the review gives the right reason: \(jumpy.eyeSummary)")
         var sparse=report
         sparse.samples.removeAll{ $0.t>=3 && $0.t<3.9 }
         precondition(sparse.window(for:first).seconds.allSatisfy{$0.change==nil},"a sparse baseline cannot yield a measurement")

@@ -46,7 +46,7 @@ import AVFoundation
         precondition(reopenedA==bytesA && store.layout(a.id).read().damaged.isEmpty)
         print("PASS second session leaves the first readable and verified",receiptA.chunks,"chunks")
 
-        for after in ["nothing","offer","closing","offer.accepted","light","reading","lost chunk"] {
+        for after in ["nothing","offer","closing","offer.accepted","light","reading","sample","lost chunk"] {
             var old=header("Old run")
             old.duration=4;old.complete=true;old.startAcross=0.05
             let recorder=try store.open(manifest(old)),place=Calibration.path[9]
@@ -55,6 +55,7 @@ import AVFoundation
             switch after {
             case "light": recorder.append(.light(Light(clock:5,index:9,x:place.x,y:place.y)),at:5)
             case "reading": recorder.append(.reading(Raw(Reading(features:[0.1,0.1,0,0,0,0],depth:0.6,closed:false,mouth:0.1,brow:0.1,clock:5))),at:5)
+            case "sample": recorder.append(.sample(Sample(t:2,point:Point(x:0.9,y:0.5),mouth:0.1,brow:0.1,yaw:0,pitch:0)),at:5)
             case "nothing": break
             default: recorder.append(.event(Event(clock:5,name:after=="lost chunk" ? "closing":after)),at:5)
             }

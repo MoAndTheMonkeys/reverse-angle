@@ -91,16 +91,19 @@ struct Calibration {
         ra_gaze(model,predictors(r.features),&v)
         return Point(x:v[0],y:v[1])
     }
+    // One light against the rule for both axes. No distance means it was missed.
+    private func distance(_ i:Int,_ points:[Point],_ aspect:Double)->Double? {
+        let p=Self.path[i]
+        guard middle(points.map{abs($0.x-p.x)})<=0.12,
+              middle(points.map{abs($0.y-p.y)})<=0.16 else{return nil}
+        return middle(points.map{hypot($0.x-p.x,($0.y-p.y)/aspect)})
+    }
     func check(aspect:Double)->Double? {
         var errors=[Double]()
         for i in Self.checks {
-            let p=Self.path[i]
             let points=groups[i].compactMap(estimate)
-            guard middle(points.map{abs($0.x-p.x)})<=0.12,
-                  middle(points.map{abs($0.y-p.y)})<=0.16 else{return nil}
-            let e=points.map{hypot($0.x-p.x,($0.y-p.y)/aspect)}
-            guard e.count>=4 else{return nil}
-            errors.append(middle(e))
+            guard points.count>=4,let e=distance(i,points,aspect) else{return nil}
+            errors.append(e)
         }
         return errors.max()
     }
@@ -114,11 +117,11 @@ struct Calibration {
         return errors.max()
     }
     // The closing check may stop halfway. A light that was already missed still counts against it.
-    func missedCheck(full:Bool)->Bool {
+    func missedCheck(full:Bool,aspect:Double)->Bool {
         Self.checks.contains{i in
-            let p=Self.path[i],points=groups[i].compactMap(estimate)
+            let points=groups[i].compactMap(estimate)
             guard points.count>=4 else{return false}
-            return middle(points.map{abs($0.x-p.x)})>0.12 || full && middle(points.map{abs($0.y-p.y)})>0.16
+            return full ? !Report.within(distance(i,points,aspect)):!Report.within(middle(points.map{abs($0.x-Self.path[i].x)}))
         }
     }
 }
@@ -428,6 +431,7 @@ private extension Sample {
             paused=true
         }
         if issue != .geometry {issue=problem}
+        if problem == .closing {report.closingMissed=true}
         log("issue.\(problem)")
         return true
     }
@@ -1163,7 +1167,7 @@ private extension Sample {
     }
     private func leaveClosing(){
         guard phase == .closing,report.endError==nil,report.endAcross==nil else{return}
-        if issue == .closing || calibration.missedCheck(full:Report.within(report.startError)) {report.closingMissed=true}
+        if issue == .closing || calibration.missedCheck(full:Report.within(report.startError),aspect:report.aspect) {report.closingMissed=true}
     }
     var canSkipCheck:Bool {guestCheck && phase == .closing}
     func skipCheck(){

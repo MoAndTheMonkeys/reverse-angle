@@ -361,7 +361,7 @@ extension StudioView {
         var out="Full height is every tested viewer. Gold: more moved together than chance explains. Dark: fewer than \(summary.minimum) viewers."
         if span>480 {out+=" Where a column covers several seconds, it shows the highest second, or the lowest for face visible."}
         if summary.measured {out+=" Eye position: gold is on picture, mint is outside, grey is unknown."}
-        if summary.sided {out+=" Left to right: the top row is the left of the picture, the bottom row the right. Gold is the part more than half of the measured viewers shared. It is hidden while sites or dates are filtered."}
+        if summary.sided {out+=" Left to right: the top row is the left of the picture, the bottom row the right. Gold is the part more than half of the measured viewers shared. It is hidden while sites or dates are filtered, or while a session does not match the film."}
         return out
     }
     @ViewBuilder func moments(tight:Bool)->some View {
