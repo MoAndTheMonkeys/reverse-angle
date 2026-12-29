@@ -1,7 +1,7 @@
 <h1>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
-  <img src="docs/images/logo-light.svg" alt="Reverse Angle: a cinema screen with two eyes, looking back over the seats" width="520">
+  <img src="docs/images/logo-light.svg" alt="Reverse Angle: a camera with one eye, above three people of its audience" width="520">
 </picture>
 </h1>
 
