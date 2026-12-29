@@ -6,8 +6,11 @@ struct Raw:Codable {
     let features:[Double]
     let depth,mouth,brow:Double
     let closed,tracked:Bool
+    let head:Data?       // HeadFrame.packed. Older sessions and Mac cameras have none
+    let lost:String?     // Lost
     init(_ r:Reading) {
         clock=r.clock;features=r.features;depth=r.depth;mouth=r.mouth;brow=r.brow;closed=r.closed;tracked=r.tracked
+        head=r.head?.packed;lost=r.lost?.rawValue
     }
 }
 struct Anchor:Codable {let clock,media:Double}
@@ -21,6 +24,8 @@ enum Entry:Codable {
     case anchor(Anchor)
     case event(Event)
     case sample(Sample)
+    case screen(ScreenPlace)
+    case light(Light)
 }
 enum Stage:String,Codable {case recording,sealing,interrupted,complete}
 struct Manifest:Codable {
@@ -566,7 +571,7 @@ final class SessionStore {
             case .event(let v):
                 if v.name=="opening" {r.startError=v.value}
                 if v.name=="closing" {r.endError=v.value}
-            case .reading: break
+            case .reading,.screen,.light: break
             }
         }
         r.duration=max(r.duration,end)

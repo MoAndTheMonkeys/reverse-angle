@@ -444,6 +444,9 @@ private extension Sample {
     @Published private(set) var placement:Placement?
     private(set) var neutral:HeadPlace?
     private var rung = -1
+    private var lastScreen:ScreenPlace?
+    // Only the iPad knows where its camera sits beside the glass. A Mac leaves this unknown.
+    var screenPlace:(_ aspect:Double,_ clock:Double)->ScreenPlace?={_,_ in nil}
     private var poses=[EyeTest.Key.PoseAt]()
     // A session with the test film's answers beside it can be scored and revealed on this device.
     var eyeKey:EyeTest.Key? {EyeTest.key(beside:movieURL)}
@@ -622,6 +625,7 @@ private extension Sample {
         sensor.receive={ [weak self] r in self?.read(r) }
         #if os(iOS)
         sensor.rotated={ [weak self] in self?.geometryChanged() }
+        screenPlace={ [weak self] aspect,clock in self?.sensor.screen(film:aspect,at:clock) }
         #endif
         sensor.failed={ [weak self] why in self?.failure(Self.cameraStopped+" "+why) }
         let mediaFailed:(String)->Void={ [weak self] why in
@@ -639,7 +643,7 @@ private extension Sample {
     func log(_ name:String,_ value:Double?=nil){recorder?.append(.event(Event(clock:now,name:name,value:value)))}
     func record() throws {
         receipt="";stopped="";journalWarned=false
-        lastAnchor = -1
+        lastAnchor = -1;lastScreen=nil
         captureStopped=false
         notes=nil;notesDirty=false
         let chosen=inputs
@@ -1044,7 +1048,16 @@ private extension Sample {
         let closing=phase == .closing,count=closing ? Calibration.checks.count:Calibration.path.count,index=Int(progress)
         guard started>0,now>=started,index != rung,index<count else{return}
         rung=index
-        chime.light(index,of:count,x:Calibration.path[index+(closing ? Calibration.checks.lowerBound:0)].x)
+        let shown=index+(closing ? Calibration.checks.lowerBound:0),place=Calibration.path[shown]
+        chime.light(index,of:count,x:place.x)
+        recorder?.append(.light(Light(clock:started+Double(index)*Calibration.step,index:shown,x:place.x,y:place.y)))
+        noteScreen()
+    }
+    // Head and eyes only mean a place in the film together with where the film was, so every change is kept.
+    private func noteScreen(){
+        guard let place=screenPlace(report.aspect,now),place.moved(from:lastScreen) else{return}
+        lastScreen=place
+        recorder?.append(.screen(place))
     }
     func play(){
         placement=nil;watchSelf(false)
@@ -1158,6 +1171,7 @@ private extension Sample {
         guard media-lastAnchor>=1 || media<lastAnchor else{return}
         lastAnchor=media
         recorder?.append(.anchor(Anchor(clock:now,media:media)))
+        if cameraActive {noteScreen()}
     }
     func update(){
         guard issue==nil else{return}

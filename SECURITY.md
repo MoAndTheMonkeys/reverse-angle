@@ -4,7 +4,7 @@ Reverse Angle can record a person's face, voice and movement. Ask first, record 
 
 ## Where things are kept
 
-- **On the screening device:** each session has its own folder under `Application Support/Reverse Angle` in the app's data. Recordings are not encrypted by the app beyond what the device does, so use a device you control, with a passcode and disk encryption on.
+- **On the screening device:** each session has its own folder under `Application Support/Reverse Angle` in the app's data. Recordings are not encrypted by the app beyond what the device does, so use a device you control, with a passcode and disk encryption on. With eye tracking on, an iPad session also keeps the position and angle of the head and of each eye, about 30 times a second, and where the film was on the screen. These stay on the device: they are in no package and no export.
 - **In the studio:** accepted results are in `Application Support/Reverse Angle/Studio` on that Mac.
 - **Keys:** each device's private keys are in its keychain. They never leave it.
 

@@ -32,7 +32,7 @@ A guest's eye positions count only when a check before the film and an optional 
 
 ## What it records
 
-Each of these is a separate choice, and a viewer can stop at any time: measurements of the face and head, video, room sound, local video analysis, and sharing results with the studio. With every choice off, no session is saved.
+Each of these is a separate choice, and a viewer can stop at any time: measurements of the face, head and eyes, video, room sound, local video analysis, and sharing results with the studio. With every choice off, no session is saved.
 
 Results that reach the studio hold a session code, time ranges, movement flags and a fingerprint of the film. They never hold the film, the viewer's recordings or a path on the device. The full list is in [Security and privacy](../SECURITY.md#what-crosses-between-devices).
 

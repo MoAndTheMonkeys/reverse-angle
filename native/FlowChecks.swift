@@ -55,7 +55,7 @@ import AVFoundation
                 run.resumeTest()
                 prompted=true
             }
-            if run.elapsed>=9 && !prompted {run.read(.lost)}
+            if run.elapsed>=9 && !prompted {run.read(.lost(.face))}
             else {
                 let x=run.elapsed<6 ? 1.15:0.3
                 run.read(reading(Point(x:x,y:0.5),at:run.now,smile:run.elapsed>=19 ? 0.7:0.1))

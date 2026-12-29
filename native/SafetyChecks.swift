@@ -75,7 +75,7 @@ import CoreVideo
             try add(.anchor(Anchor(clock:Double(second),media:Double(second))))
             for i in 0..<30 {
                 let t=Double(second)+Double(i)/30
-                try add(.reading(Raw(Reading(features:[0.0123,0.0234,0.0345,0.0456,0.0567,0.0678],depth:0.5,closed:false,mouth:0.1,brow:0.1,clock:t))))
+                try add(.reading(Raw(Reading(features:[0.0123,0.0234,0.0345,0.0456,0.0567,0.0678],depth:0.5,closed:false,mouth:0.1,brow:0.1,clock:t,head:HeadFrame(packed:Data(count:HeadFrame.count*4))))))
                 try add(.sample(Sample(t:t,point:nil,mouth:0.1,brow:0.1,yaw:0,pitch:0)))
             }
             try chunk.write(to:layout.chunk(second+1))
