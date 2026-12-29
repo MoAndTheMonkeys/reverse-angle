@@ -33,7 +33,7 @@ listed = set(re.findall(r"- path: (\S+\.swift)$", spec, re.M))
 apps = {p.name for p in native.glob("*.swift") if p.name != "Icon.swift" and not p.stem.endswith("Checks")}
 if listed != apps:
     raise SystemExit(f"native/project.yml sources differ from native Swift files: missing {sorted(apps - listed)}, absent {sorted(listed - apps)}")
-for key in ("NSCameraUsageDescription", "NSMicrophoneUsageDescription", "NSFaceIDUsageDescription", "CURRENT_PROJECT_VERSION: 13"):
+for key in ("NSCameraUsageDescription", "NSMicrophoneUsageDescription", "NSFaceIDUsageDescription", "CURRENT_PROJECT_VERSION: 14"):
     if key not in spec:
         raise SystemExit(f"native/project.yml lacks {key}")
 for harness in native.glob("*Checks.swift"):
