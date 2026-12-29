@@ -22,7 +22,7 @@ func icon(_ size:Int,_ scale:Int,_ ios:Bool=false) throws {
         bitmapInfo:ios ? CGImageAlphaInfo.noneSkipLast.rawValue:CGImageAlphaInfo.premultipliedLast.rawValue)!
     let edge=CGFloat(n),inset=ios ? 0:edge*0.07
     if ios {
-        c.setFillColor(CGColor(srgbRed:0x27/255,green:0x17/255,blue:0x2C/255,alpha:1))
+        c.setFillColor(CGColor(srgbRed:0x11/255,green:0x13/255,blue:0x1B/255,alpha:1))
         c.fill(CGRect(x:0,y:0,width:edge,height:edge))
     }
     NSGraphicsContext.current=NSGraphicsContext(cgContext:c,flipped:false)
