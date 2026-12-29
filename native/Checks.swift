@@ -95,7 +95,7 @@ import AVFoundation
         }
         precondition(pilot.retried)
         seat()
-        pilot.read(.lost)
+        pilot.read(.lost(.face))
         precondition(pilot.started==0)
         pilot.read(eye(Calibration.path[0]))
         precondition(pilot.started>0)

@@ -26,7 +26,7 @@ compile() {
   local harness=$1 name files
   name=$(lower "$harness")
   files=("${sources[@]}")
-  case "$name" in operatorchecks|screenchecks|storagechecks|safetychecks|markerchecks|firstusechecks|studiochecks|basischecks|reportchecks|importchecks) files+=("${views[@]}") ;; esac
+  case "$name" in operatorchecks|screenchecks|storagechecks|safetychecks|markerchecks|firstusechecks|studiochecks|basischecks|reportchecks|importchecks|headchecks) files+=("${views[@]}") ;; esac
   swiftc -parse-as-library -import-objc-header Bridge.h "${files[@]}" "$harness" -L lib/macosx -lanalysis -o "lib/$name"
 }
 isolated() {

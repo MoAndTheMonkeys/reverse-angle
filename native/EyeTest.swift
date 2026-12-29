@@ -119,7 +119,7 @@ enum EyeTest {
                 if e.name=="play" {played=e.clock}
                 if ["pause","pose"].contains(e.name),breaks.last?.to != .infinity {breaks.append((e.clock,.infinity))}
                 if (e.name=="resume" || e.name.hasPrefix("pose.")),breaks.last?.to == .infinity {breaks[breaks.count-1].to=e.clock}
-            case .sample: break
+            case .sample,.screen,.light: break
             }
         }
         let readings=raw.map{Reading(features:$0.features,depth:$0.depth,closed:$0.closed || !$0.tracked,mouth:$0.mouth,brow:$0.brow,clock:$0.clock)}

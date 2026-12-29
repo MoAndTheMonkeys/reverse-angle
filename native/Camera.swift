@@ -28,7 +28,11 @@ struct Reading {
     var tracked = true
     var clock = ProcessInfo.processInfo.systemUptime
     var seat:HeadPlace?
-    static var lost: Reading { Reading(features:[],depth:0,closed:false,mouth:0,brow:0,tracked:false) }
+    var head:HeadFrame?
+    var lost:Lost?
+    static func lost(_ why:Lost,head:HeadFrame?=nil,clock:Double=ProcessInfo.processInfo.systemUptime)->Reading {
+        Reading(features:[],depth:0,closed:false,mouth:0,brow:0,tracked:false,clock:clock,head:head,lost:why)
+    }
 }
 
 #if os(iOS)
@@ -52,16 +56,30 @@ final class Sensor: NSObject, ARSessionDelegate, MediaCapturing {
     }
     // Middle of the screen from the camera, in metres and in the camera's own landscape axes. iPad Pro screens have 264 pixels per inch.
     private static let middle:SIMD2<Float>={
-        var info=utsname();uname(&info)
-        let model=withUnsafeBytes(of:&info.machine){String(decoding:$0.prefix{$0 != 0},as:UTF8.self)}
-        let size=UIScreen.main.nativeBounds.size,long=Float(max(size.width,size.height))/264*0.0254,short=Float(min(size.width,size.height))/264*0.0254
+        let size=UIScreen.main.nativeBounds.size,long=Float(max(size.width,size.height))*pixel,short=Float(min(size.width,size.height))*pixel
         return longEdge(model) ? SIMD2(0,-short/2):SIMD2(long/2,0)
     }()
+    private static let pixel:Float=0.0254/264
+    private static let model:String={
+        var info=utsname();uname(&info)
+        return withUnsafeBytes(of:&info.machine){String(decoding:$0.prefix{$0 != 0},as:UTF8.self)}
+    }()
+    private var centre:SIMD2<Float>?
+    // Where the film is on the glass, once the camera has shown which way the device is held.
+    func screen(film aspect:Double,at clock:Double)->ScreenPlace? {
+        guard let centre,let window=scene?.windows.first(where:\.isKeyWindow) else{return nil}
+        let screen=window.screen,frame=window.convert(window.bounds,to:screen.coordinateSpace)
+        return ScreenPlace(clock:clock,device:Self.model,screen:screen.bounds.size,window:frame,film:rect(frame.size,aspect),
+            scale:Double(screen.nativeScale)*Double(Self.pixel),middle:SIMD2(Double(centre.x),Double(centre.y)))
+    }
+    private var scene:UIWindowScene? {
+        UIApplication.shared.connectedScenes.compactMap{$0 as? UIWindowScene}.first{$0.activationState == .foregroundActive}
+    }
     let tap=MediaTap()
     func start() {
         session.delegateQueue = .main
         session.delegate = self
-        active=true;lastOrientation=nil
+        active=true;lastOrientation=nil;centre=nil
         let c=ARFaceTrackingConfiguration()
         c.maximumNumberOfTrackedFaces=1
         c.providesAudioData=tap.audio && routeMicrophone()
@@ -86,14 +104,13 @@ final class Sensor: NSObject, ARSessionDelegate, MediaCapturing {
         guard active,frame.timestamp-last>0.029 else{return}
         last=frame.timestamp
         tap.append(pixels:frame.capturedImage,at:CMTime(seconds:frame.timestamp,preferredTimescale:1_000_000_000))
-        guard let scene=UIApplication.shared.connectedScenes.compactMap({$0 as? UIWindowScene}).first(where:{$0.activationState == .foregroundActive}) else {receive?(.lost);return}
-        let orientation=scene.interfaceOrientation
-        guard orientation != .unknown else{receive?(.lost);return}
+        guard let orientation=scene?.interfaceOrientation,orientation != .unknown else{receive?(.lost(.screen,clock:frame.timestamp));return}
         if let previous=lastOrientation, previous != orientation {rotated?()}
         lastOrientation=orientation
         let view=frame.camera.viewMatrix(for:orientation),axes=view*frame.camera.transform
         let turn=atan2(axes.columns.0.y,axes.columns.0.x),c=cos(turn),s=sin(turn)
         let centre=SIMD2(c*Self.middle.x-s*Self.middle.y,s*Self.middle.x+c*Self.middle.y)
+        self.centre=centre
         if let glimpse {
             let up=SIMD2(centre.x,centre.y+Float(HeadPlace.rise)),place=SIMD2(c*up.x+s*up.y,-s*up.x+c*up.y)/Float(HeadPlace.distance)
             let lens=frame.camera.intrinsics,size=frame.camera.imageResolution
@@ -102,13 +119,21 @@ final class Sensor: NSObject, ARSessionDelegate, MediaCapturing {
             // ARKit already mirrors the front camera's picture.
             if let image=Glimpse.draw(frame.capturedImage,centre:CGPoint(x:x,y:y),span:span,turn:Double(turn),mirrored:false) {glimpse(image)}
         }
-        guard let a=frame.anchors.compactMap({$0 as? ARFaceAnchor}).first,a.isTracked else {receive?(.lost);return}
+        guard let a=frame.anchors.compactMap({$0 as? ARFaceAnchor}).first else {receive?(.lost(.face,clock:frame.timestamp));return}
+        guard a.isTracked else {receive?(.lost(.tracking,clock:frame.timestamp));return}
         let m=view*a.transform
+        func shapes(_ list:[ARFaceAnchor.BlendShapeLocation])->[Float] {list.map{a.blendShapes[$0]?.floatValue ?? .nan}}
+        let lens=frame.camera.intrinsics,down=view*SIMD4<Float>(0,-1,0,0)
+        let head=HeadFrame(head:m,left:a.leftEyeTransform,right:a.rightEyeTransform,target:a.lookAtPoint,
+            leftShapes:shapes([.eyeBlinkLeft,.eyeLookDownLeft,.eyeLookInLeft,.eyeLookOutLeft,.eyeLookUpLeft,.eyeSquintLeft,.eyeWideLeft]),
+            rightShapes:shapes([.eyeBlinkRight,.eyeLookDownRight,.eyeLookInRight,.eyeLookOutRight,.eyeLookUpRight,.eyeSquintRight,.eyeWideRight]),
+            down:SIMD3(down.x,down.y,down.z),lens:SIMD4(lens.columns.0.x,lens.columns.1.y,lens.columns.2.x,lens.columns.2.y),
+            light:frame.lightEstimate.map{Float($0.ambientIntensity)} ?? .nan)
         let left=m*a.leftEyeTransform, right=m*a.rightEyeTransform
         let eye=(left.columns.3+right.columns.3)*0.5
         let ray=(left.columns.2+right.columns.2)*0.5
         let normal=m.columns.2
-        guard abs(ray.z)>0.15 else { receive?(.lost);return }
+        guard abs(ray.z)>0.15 else { receive?(.lost(.eyes,head:head,clock:frame.timestamp));return }
         let hit=eye-ray*(eye.z/ray.z)
         func pair(_ l:ARFaceAnchor.BlendShapeLocation,_ r:ARFaceAnchor.BlendShapeLocation)->Double{
             ((a.blendShapes[l]?.doubleValue ?? 0)+(a.blendShapes[r]?.doubleValue ?? 0))/2
@@ -116,7 +141,7 @@ final class Sensor: NSObject, ARSessionDelegate, MediaCapturing {
         let f=[hit.x,hit.y,normal.x,normal.y,eye.x,eye.y].map{Double($0)}
         receive?(Reading(features:f,depth:Double(abs(eye.z)),closed:pair(.eyeBlinkLeft,.eyeBlinkRight)>0.5,
           mouth:pair(.mouthSmileLeft,.mouthSmileRight),brow:pair(.browDownLeft,.browDownRight),clock:frame.timestamp,
-          seat:.measured(eye:(Double(eye.x),Double(eye.y)),depth:Double(abs(eye.z)),normal:(Double(normal.x),Double(normal.z)),centre:(Double(centre.x),Double(centre.y)))))
+          seat:.measured(eye:(Double(eye.x),Double(eye.y)),depth:Double(abs(eye.z)),normal:(Double(normal.x),Double(normal.z)),centre:(Double(centre.x),Double(centre.y))),head:head))
     }
 }
 #else
@@ -208,20 +233,20 @@ final class Sensor:NSObject,AVCaptureVideoDataOutputSampleBufferDelegate,AVCaptu
         let image=VNImageRequestHandler(cmSampleBuffer:sample,orientation:.up)
         do {
             try image.perform([find])
-            guard find.results?.count==1 else{return .lost}
+            guard find.results?.count==1 else{return .lost(find.results?.isEmpty == false ? .faces:.face,clock:t)}
             req.inputFaceObservations=find.results
             try image.perform([req])
-        }catch{return .lost}
+        }catch{return .lost(.tracking,clock:t)}
         guard let pose=find.results?.first,let yaw=pose.yaw?.doubleValue,let pitch=pose.pitch?.doubleValue,
               let a=req.results?.first,let lm=a.landmarks,
               let lip=lm.outerLips?.normalizedPoints,let le=lm.leftEye?.normalizedPoints,
-              let re=lm.rightEye?.normalizedPoints, !le.isEmpty,!re.isEmpty,!lip.isEmpty else{return .lost}
+              let re=lm.rightEye?.normalizedPoints, !le.isEmpty,!re.isEmpty,!lip.isEmpty else{return .lost(.tracking,clock:t)}
         func extent(_ points:[CGPoint])->CGRect {
             let xs=points.map(\.x), ys=points.map(\.y)
             return CGRect(x:xs.min()!,y:ys.min()!,width:xs.max()!-xs.min()!,height:ys.max()!-ys.min()!)
         }
         let l=extent(le), r=extent(re), mouth=extent(lip), box=a.boundingBox
-        guard min(l.width,r.width)>0.01 else{return .lost}
+        guard min(l.width,r.width)>0.01 else{return .lost(.eyes,clock:t)}
         let shut=(l.height/l.width+r.height/r.width)<0.27
         let lp=lm.leftPupil?.normalizedPoints.first, rp=lm.rightPupil?.normalizedPoints.first
         func offset(_ p:CGPoint?,_ eye:CGRect)->CGPoint{

@@ -51,6 +51,7 @@ None of them turns on a camera or a recording: the viewer still makes each choic
 | Are calibration and uncertainty rules preserved? | Checks, DriftChecks |
 | Do provisional points stay private across all results? | DeliveryChecks, AudienceChecks |
 | Does the head placement ask for the right movement, does every light sound once, do poses pause the film without blocking it, and does the reveal page hold the whole run? | PlacementChecks. The page’s own verdict rules are tested by `node --test tests/reveal.test.mjs`. |
+| Does the whole head survive a session, and do the saved head, eyes and screen lead back to the light the viewer looked at? | HeadChecks |
 | Does single-session review work with and without a movie? | ReviewChecks, FlowChecks |
 | Does the film clock survive a pause or interruption? | FlowChecks, LifecycleChecks |
 | Does the previous run survive a new run and a failed write? | StoreChecks, MediaChecks |
@@ -79,7 +80,7 @@ None of them turns on a camera or a recording: the viewer still makes each choic
 | Question | Source owner |
 |---|---|
 | How does the app start and switch roles? | [Launch](native/Launch.swift), [App](native/App.swift), [Operator](native/Operator.swift) |
-| What is recorded and when? | [Camera](native/Camera.swift), [MediaRecorder](native/MediaRecorder.swift), [FrameRoom](native/FrameRoom.swift) |
+| What is recorded and when? | [Camera](native/Camera.swift), [the head, the screen and the lights](native/HeadFrame.swift), [MediaRecorder](native/MediaRecorder.swift), [FrameRoom](native/FrameRoom.swift) |
 | How is the head placed, and what sounds? | [Placement](native/Placement.swift), [its screen](native/PlacementView.swift), [Chime](native/Chime.swift) |
 | How is a run with known answers scored and shown? | [EyeTest](native/EyeTest.swift) scores it and writes the page, [reveal.html](native/reveal.html) holds the verdict rules and the screen, [RevealView](native/RevealView.swift) opens it in the app. [test_film.py](tools/test_film.py) makes the films, their sounds and their keys. |
 | What survives a failed check? | [Model](native/Model.swift), [SessionStore](native/SessionStore.swift), [Rust analysis](native/analysis.rs), [bridge](native/Bridge.h) |

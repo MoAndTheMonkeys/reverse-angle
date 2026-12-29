@@ -338,7 +338,7 @@ struct SessionStoryView<Delivery:View>:View {
 
 enum StorageBudget {
     static let reserve:Int64=750_000_000
-    static let measurementRate=20_000.0
+    static let measurementRate=28_000.0
     static let videoRate=1_500_000.0
     static let audioRate=24_000.0
     static let margin=1.25

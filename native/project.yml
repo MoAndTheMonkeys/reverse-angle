@@ -14,7 +14,7 @@ settings:
     INFOPLIST_KEY_CFBundleDisplayName: Reverse Angle
     INFOPLIST_KEY_NSHumanReadableCopyright: "Copyright © 2026 Mo Hilaly. Free software under the AGPL 3.0, without warranty. Source: github.com/MoAndTheMonkeys/reverse-angle"
     INFOPLIST_KEY_NSFaceIDUsageDescription: "Confirm the operator’s identity before opening study settings and saved screenings."
-    INFOPLIST_KEY_NSCameraUsageDescription: "The camera estimates where you look and measures facial movement during the screening. Recording your face is a separate choice you can decline or stop. The app never sends the video. It sends measurements to the studio only if you choose that. The person running the screening can also export them by hand."
+    INFOPLIST_KEY_NSCameraUsageDescription: "The camera estimates where you look and measures head and facial movement during the screening. Recording your face is a separate choice you can decline or stop. The app never sends the video. It sends measurements to the studio only if you choose that. The person running the screening can also export them by hand."
     INFOPLIST_KEY_NSMicrophoneUsageDescription: "The microphone records sound only if you choose voice recording. You can decline or stop it at any time. The app never sends the sound."
     LIBRARY_SEARCH_PATHS: "$(SRCROOT)/lib/$(PLATFORM_NAME)"
     OTHER_LDFLAGS: "-lanalysis"
@@ -31,6 +31,7 @@ targetTemplates:
       - path: Review.swift
       - path: ReviewView.swift
       - path: Camera.swift
+      - path: HeadFrame.swift
       - path: Placement.swift
       - path: PlacementView.swift
       - path: Chime.swift

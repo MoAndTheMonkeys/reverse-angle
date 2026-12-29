@@ -90,7 +90,7 @@ import CoreVideo
             if video<=audio {
                 media.append(pixels:frames[i%frames.count],at:CMTime(seconds:start,preferredTimescale:1_000_000_000)+CMTime(value:Int64(i),timescale:Int32(fps)))
                 let clock=uptime+video,sample=Sample(t:video,point:nil,mouth:0.1+0.01*sin(video),brow:0,yaw:0.02*cos(video/3),pitch:0)
-                recorder.append(.reading(Raw(Reading(features:[0.1,0.1,0,0,0,0],depth:0.6,closed:false,mouth:0.1,brow:0,clock:clock))),at:clock)
+                recorder.append(.reading(Raw(Reading(features:[0.1,0.1,0,0,0,0],depth:0.6,closed:false,mouth:0.1,brow:0,clock:clock,head:HeadFrame(packed:Data(count:HeadFrame.count*4))))),at:clock)
                 recorder.append(.sample(sample),at:clock)
                 if i%fps==0 {recorder.append(.anchor(Anchor(clock:clock,media:video)),at:clock)}
                 samples.append(sample)

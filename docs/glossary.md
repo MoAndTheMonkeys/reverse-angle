@@ -13,6 +13,7 @@ Use these terms in product copy, tests and reports.
 | Eye tracking | An estimate of where someone is looking. In viewer instructions use “where you’re looking.” The replay switch is “Eye tracking.” |
 | Placement | The step before the lights. The viewer sees their own live picture in a ring, matches an outline, and the ring fills. The picture is drawn and dropped, never kept. |
 | Pose | A head position a test film asks for: left, right or back. The film stands still until it is held, for 15 seconds at most. |
+| Head record | Where the head and each eye were in space at one moment, with the head's turn and tilt, as the iPad measured it. It stays on the device. It does not yet change where the app says someone looked. |
 | Reveal | The page the developer version shows after a run: the film with the eyes on it, a verdict and its checks. A failed check does not hide the eyes here. It marks them “Not proven”. Guests and the studio never see it. |
 | Developer version | One iPad for both sides. The Viewer side is what a guest sees. The Developer side picks the film and shows the reveal. |
 | Face coverage | The share of playing time supported by face readings. A visible face cannot establish eye position, attention or feeling. |

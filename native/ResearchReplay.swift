@@ -67,7 +67,7 @@ struct ReplayTimeMap {
             switch entry {
             case .anchor(let a): anchors.append(a)
             case .event(let e): events.append(e)
-            case .reading,.sample: break
+            case .reading,.sample,.screen,.light: break
             }
         }
         anchors.sort{$0.clock<$1.clock}
