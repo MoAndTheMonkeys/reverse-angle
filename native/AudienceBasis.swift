@@ -73,6 +73,7 @@ extension AudienceSelection {
 
 enum AudienceGap:Equatable {
     case unmeasured(String),few(String),nothing(String)
+    static let sides="Left to right only. Up and down did not pass, so whether they looked at the picture is not known."
     static let eyes="No viewer passed the eye checks, so where they looked is not known."
     var line:String {
         switch self {
@@ -110,9 +111,10 @@ extension SharedReactions {
 }
 extension AudienceSummary {
     private var eyeTime:String {"\(seconds.map(\.measured).max() ?? 0) viewers at most, over \(stamp(Double(measurable))) of the film’s \(stamp(Double(seconds.count)))"}
-    var eyes:String {measured ? "Eye position measured for \(eyeTime).":AudienceGap.eyes}
+    private var blind:String {sided ? AudienceGap.sides:AudienceGap.eyes}
+    var eyes:String {measured ? "Eye position measured for \(eyeTime).":blind}
     func gap(_ moments:[AudienceMoment])->AudienceGap? {
-        if !measured {return .unmeasured(AudienceGap.eyes)}
+        if !measured {return .unmeasured(blind)}
         if measurable==0 {return .few("Fewer than \(minimum) viewers had a measured eye position at the same time.")}
         if measurable<Self.shortest {return .unmeasured("Eye position covers under \(Self.shortest) seconds of the film, too little to find drops.")}
         return moments.isEmpty ? .nothing("Eye position: \(eyeTime), and no drop well below the rest of the film."):nil

@@ -64,7 +64,7 @@ import AVFoundation
         func unknown(_ run:Screening,_ why:String) async throws {
             precondition(run.phase == .done && run.issue==nil && run.stopped.isEmpty,"\(why): the guest is done")
             precondition(!run.report.gaze && !run.report.invalidated && run.report.complete && run.report.faceSeconds>20,"\(why): only eye positions are lost")
-            precondition(run.report.trouble.isEmpty && [Screening.unchecked,Screening.unmatched].contains(where:{run.report.info.contains($0)}),"\(why): \(run.report.info)")
+            precondition(run.report.trouble.isEmpty && [Screening.sparse,Screening.unmatched].contains(where:{run.report.info.contains($0)}),"\(why): \(run.report.info)")
             try await settle(run){run.receipt.hasPrefix("Saved and verified")}
             let saved=try store.load(run.report.id)
             precondition(!saved.placed && saved.samples.allSatisfy{$0.point==nil && $0.across==nil} && saved.faceSeconds>20,"\(why): saved without eye positions")
@@ -79,7 +79,7 @@ import AVFoundation
             precondition(saved.at(5)?.side==0.4 && (saved.at(5)?.point != nil)==full && saved.eyeSummary.contains("Not checked at the end"),"\(why): the replay shows them with a label: \(saved.eyeSummary)")
             precondition(saved.on==0 && saved.off==0 && saved.unknown==24,"\(why): totals stay unknown")
             let sent=try StudioPackage(report:saved,study:"S",cut:"C",site:"L",participant:"")
-            precondition(sent.bins.allSatisfy{$0.on==0 && $0.outside==0 && $0.unknown==$0.span && $0.x==nil && $0.y==nil},"\(why): the studio receives no unchecked position")
+            precondition(sent.bins.allSatisfy{$0.on==0 && $0.outside==0 && $0.unknown==$0.span && $0.x==nil && $0.y==nil && $0.across==nil},"\(why): the studio receives no unchecked position")
             run.home()
         }
         let passed=try watched(store)
@@ -156,7 +156,7 @@ import AVFoundation
             precondition(saved.sides && !saved.gaze && saved.on==0 && saved.unknown==24 && saved.samples.allSatisfy{$0.point==nil && $0.across==0.4},"no up or down position is saved")
             precondition(saved.at(5)?.point==nil && saved.smoothed(5)==nil && saved.smoothedSide(5)==0.4 && saved.horizontalTrack.compactMap{$0}.count>700,"replay has left and right only")
             let sent=try StudioPackage(report:saved,study:"S",cut:"C",site:"L",participant:"")
-            precondition(sent.bins.allSatisfy{$0.on==0 && $0.outside==0 && $0.unknown==$0.span && $0.x==nil && $0.y==nil},"the studio receives no eye position without up and down")
+            precondition(sent.bins.allSatisfy{$0.on==0 && $0.outside==0 && $0.unknown==$0.span && $0.x==nil && $0.y==nil && $0.across==0.4},"the studio receives left and right only")
             var stale=saved
             stale.endAcross=0.13
             precondition(!stale.sides && stale.at(5)?.across==nil && stale.reviewed().samples.allSatisfy{$0.across==nil},"a failed left and right check hides the positions")

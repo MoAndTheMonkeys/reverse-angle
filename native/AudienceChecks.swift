@@ -171,6 +171,17 @@ import Foundation
         let small=AudienceSummary(catalog.sessions,selection:dated,minimum:11){catalog.alignment($0,master:nil)}
         precondition(small.seconds.allSatisfy{$0.suppressed && $0.cells==nil} && small.at(10)?.eligible==10,"small groups are suppressed")
 
+        func sided(_ x:[Double])->[StudioPackage] {x.enumerated().map{i,x in
+            var p=viewer("Lisbon",9*day,"S\(i)",share:(0,0,1),point:(0.5,0.5))
+            for k in p.bins.indices {p.bins[k].on=0;p.bins[k].outside=0;p.bins[k].unknown=1;p.bins[k].x=nil;p.bins[k].y=nil;p.bins[k].across=k==20 ? nil:x}
+            return p
+        }}
+        func seen(_ x:[Double])->AudienceSummary {AudienceSummary(sided(x),selection:AudienceSelection(cut:"Cut A")){_ in .signature}}
+        let agree=seen([0.1,0.12,0.1,0.2,0.05,0.9,0.33])
+        precondition(agree.sided && !agree.measured && agree.at(10)?.side==SharedSide(side:.left,viewers:5,of:7) && agree.at(20)?.side==nil && agree.at(20)?.sided==0,"five of seven on the left are named, an answer near a border counts for no side")
+        precondition(agree.at(10)?.on==nil && agree.at(10)?.unknown==1 && agree.at(10)?.cells==nil && agree.gap([])?.line.contains("Left to right only")==true,"left to right never becomes time on the picture")
+        precondition(seen([0.1,0.1,0.1,0.1,0.9]).at(10)?.side==nil && seen([0.1,0.1,0.1,0.1]).at(10)?.side==nil,"four people on one side stay hidden")
+        precondition(seen([0.1,0.1,0.1,0.1,0.1,0.9,0.9,0.9,0.9,0.9]).at(10)?.side==nil,"half and half is no shared side")
         let gone=fixture[0].id
         precondition(catalog.withdraw(gone) && !catalog.withdraw(gone))
         let returned=try catalog.take(fixture[0])

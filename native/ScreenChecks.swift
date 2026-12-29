@@ -176,6 +176,13 @@ import Vision
         let banded=mount(ReportView(run:run),CGSize(width:1150,height:1250))
         try await Task.sleep(for:.seconds(1))
         try capture(banded,"review-sides-1150",output)
+        sided.endAcross=nil
+        run.report=sided.reviewed()
+        let open=mount(ReportView(run:run),CGSize(width:1150,height:1250))
+        try await Task.sleep(for:.seconds(1))
+        try capture(open,"review-unchecked-1150",output)
+        let told=try words("review-unchecked-1150",output)
+        precondition(told.contains{$0.contains("Not checked at the end")},"the picture says the positions are unchecked")
         run.stop()
         try await sessions(scratch,film,output)
         print("SCREENS_OK",try FileManager.default.contentsOfDirectory(atPath:output.path).filter{$0.hasSuffix(".png")}.count)
@@ -184,6 +191,31 @@ import Vision
     @MainActor static func press(_ window:NSWindow,_ key:String,_ code:UInt16,_ flags:NSEvent.ModifierFlags=[]) {
         let event=NSEvent.keyEvent(with:.keyDown,location:.zero,modifierFlags:flags,timestamp:0,windowNumber:window.windowNumber,context:nil,characters:key,charactersIgnoringModifiers:key,isARepeat:false,keyCode:code)!
         if flags.isEmpty {NSApp.sendEvent(event)} else {_=window.performKeyEquivalent(with:event)}
+    }
+
+    @MainActor static func sided(_ scratch:URL,_ film:URL,_ output:URL) async throws {
+        let signature=try identity(film),now=Date()
+        let people=SampleStudy.sessions(signature:signature,made:now.addingTimeInterval(-86_400)).prefix(12).enumerated().map{i,p in
+            var p=p
+            for k in p.bins.indices where i<9 {p.bins[k].across=(k/8)%3==0 ? 0.2:(k/8)%3==1 ? (i<7 ? 0.82:0.5):Double(i)/9}
+            return p
+        }
+        var library=try AudienceLibrary(file:scratch.appendingPathComponent("sided/catalog.json"),now:now)
+        try library.seed(people,mapping:SampleStudy.mapping(master:signature,at:now),names:SampleStudy.names,at:now)
+        let studio=Studio(file:library.file)
+        await studio.settled()
+        studio.selection=AudienceSelection(cut:people[0].cut)
+        await studio.settled()
+        studio.open(film)
+        let deadline=Date().addingTimeInterval(20)
+        while studio.duration==0 && Date()<deadline {try await Task.sleep(for:.milliseconds(20))}
+        await studio.settled()
+        while studio.testing && Date()<deadline {try await Task.sleep(for:.milliseconds(20))}
+        studio.seek(12)
+        try shoot(StudioView(studio:studio,explore:{}),CGSize(width:1240,height:1500),"studio-sides-1240",output)
+        let seen=try words("studio-sides-1240",output)
+        precondition(seen.contains{$0.contains("Right, 7 of 9")} && seen.contains{$0.contains("Left to right")},"the studio names the shared side: \(seen)")
+        studio.close()
     }
 
     @MainActor static func firstUse(_ scratch:URL,_ film:URL,_ output:URL) async throws {
@@ -227,6 +259,7 @@ import Vision
         _=named.name(full,"Festival version",study:nil)
         try shoot(StudioView(studio:named,explore:{}),small,"studio-own-name",output)
         _=named.name(full,"",study:nil)
+        try await sided(scratch,film,output)
         for (name,study,words) in [("name-blank","",""),("name-own",SampleStudy.study,"Festival version"),("name-confirmed",SampleStudy.study,SampleStudy.fullCut)] {
             try shoot(NameCard(studio:named,code:full,hint:study,words:words,close:{}),CGSize(width:380,height:430),name,output)
         }
@@ -437,7 +470,7 @@ import Vision
         precondition(["Viewer","Developer","Settle in"].allSatisfy{want in sides.contains{$0.contains(want)}},"both points of view are one tap apart: \(sides)")
         precondition(["Sample","Start as the viewer","Unlock past runs"].allSatisfy{want in tools.contains{$0.contains(want)}},"past runs stay locked: \(tools)")
         let offer=try words("guest-offer-1050",output)
-        precondition(["Follow the light","Skip and finish","MEASURING","in 42 seconds"].allSatisfy{want in offer.contains{$0.contains(want)}},"the offer shows both answers and that recording continues: \(offer)")
+        precondition(["Start now","Skip and finish","MEASURING","in 9 seconds"].allSatisfy{want in offer.contains{$0.contains(want)}},"the offer shows both answers and that recording continues: \(offer)")
         let guest=try words("guest-home-1050",output),bye=try words("done-saved-1050",output)
         let desk=TransferDesk(pairing:PairingDesk(.sender,load:{throw EnrollmentError.notBound}),courier:DeliveryCourier(store:SessionStore(root:FileManager.default.temporaryDirectory.appendingPathComponent("door-"+UUID().uuidString),reserve:0)))
         for width in [760.0,960] {try shoot(OperatorView(run:home,desk:desk,close:{}),CGSize(width:width,height:820),"operator-top-\(Int(width))",output)}

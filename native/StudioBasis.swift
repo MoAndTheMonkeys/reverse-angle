@@ -69,6 +69,9 @@ struct BasisPanel:View {
             out.append("\(s.measured) with a measured eye position. On picture \(pct(s.on)) of playing time and \(pct(s.picture)) of measured time, outside \(pct(s.outside)), unknown \(pct(s.unknown)).")
             if s.withheldPoints>0 {out.append("\(s.withheldPoints) not drawn on the picture, because fewer than \(summary.minimum) looked there.")}
         }
+        if s.sided>=summary.minimum {
+            out.append("\(s.sided) with a measured left to right position. "+(s.side.map{"\($0.viewers) of them \($0.side == .middle ? "in the middle":"on the \($0.side.rawValue.lowercased())")."} ?? "No part of the picture is shared by more than half of them."))
+        }
         return out
     }
 }
