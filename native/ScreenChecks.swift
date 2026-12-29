@@ -414,7 +414,7 @@ import Vision
             let offered=Screening(store:nil)
             offered.consent=true;offered.recordVideo=true
             offered.report=Report(id:UUID(),title:"Synthetic",camera:"Synthetic")
-            offered.phase = .offer;offered.warmup=offered.now-18
+            offered.phase = .offer;offered.warmup=offered.now-3
             try shoot(RoomView(run:offered),CGSize(width:width,height:760),"guest-offer-\(Int(width))",output)
         }
         for (name,pose,seat) in [("centre",Pose.centre,HeadPlace(x:1.2)),("closer",.centre,HeadPlace(near:0.6)),("left",.left,HeadPlace()),("hold",.right,HeadPlace(turn:15))] {

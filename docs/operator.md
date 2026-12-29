@@ -2,7 +2,7 @@
 
 This is an early version. Rehearse with the bundled 24-second film before you invite anyone. The app has no hosted service: you supply the film, the devices and the shared folder.
 
-**What to expect.** Before the lights, the guest sees their own live picture in a ring and matches an outline. The picture is not kept. After 25 seconds the lights start anyway. Each light plays a soft note. A guest can leave when the film ends. Guests whose opening check passed are offered a 6-second closing check, which they can skip. Eye positions count only when both checks pass. When only up and down fails, the review shows left to right as a band on the picture, and the studio shows eye position as unknown. A healthy video recording cannot replace them. Diagnostic mode always runs the closing check.
+**What to expect.** Before the lights, the guest sees their own live picture in a ring and matches an outline. The picture is not kept. After 25 seconds the lights start anyway. Each light plays a soft note. A guest can leave when the film ends. Guests whose opening check passed get a 6-second closing check. It starts by itself 12 seconds after the film, and they can skip it. Eye positions count only when both checks pass. When only up and down fails, the review shows left to right as a band on the picture, and the studio shows eye position as unknown. A healthy video recording cannot replace them. Diagnostic mode always runs the closing check.
 
 ## Prepare a screening
 
@@ -16,7 +16,7 @@ This is an early version. Rehearse with the bundled 24-second film before you in
 
 The calibration ring moves through the picture when eye tracking is enabled. A short hold gives the camera time to collect a usable reading. Ordinary movement does not pause a guest’s film. Tap the picture to reach playback controls. Stop recording ends capture while the film continues.
 
-The viewer can leave at the end. No one has to save a file or answer questions. If the closing eye check is offered, Skip and finish ends the session, and so does waiting 60 seconds. If all capture options are off, no session is created. Otherwise the goodbye screen says the session is saved and shows its 8-character code. In Operator, expand Recording health on the session’s row for the verification, saved counts, gaps, missing streams and failures. Select the matching source again to replay it. Choose Observe only when the viewer opted into video analysis.
+The viewer can leave at the end. No one has to save a file or answer questions. If the closing eye check is announced, Skip and finish ends the session. A viewer who has already left ends it too: the check stops when it finds no face for 6 seconds. If all capture options are off, no session is created. Otherwise the goodbye screen says the session is saved and shows its 8-character code. In Operator, expand Recording health on the session’s row for the verification, saved counts, gaps, missing streams and failures. Select the matching source again to replay it. Choose Observe only when the viewer opted into video analysis.
 
 Use Save notes and wait for the verified message. You can export any saved session, also one whose guest did not choose "Send to the studio": that choice covers only sending. The choices screen tells guests so. Ask before you export, because the file holds their detailed measurements and notes. Never put them in the delivery folder. Deleting a local session does not erase exports or previously imported studio copies.
 
