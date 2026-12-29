@@ -24,6 +24,9 @@ Reverse Angle was built in December 2026. This page keeps what each step changed
 | 29 December | Whoever tests the app on themselves starts with one button, which remembers their choices. Guests are still asked each time. |
 | 29 December | One button in the studio plays every shared moment in a row. |
 | 29 December | The operator reads what happened to the eye positions of each run, and what to do next. |
+| 29 December | The film in the studio always moves on after a jump. Before, it could stay on one frame. |
+| 29 December | The app has a new logo, a sharp camera with an eye. |
+| 29 December | Version 0.2.0 holds everything above. |
 
 ## Left out on purpose
 
