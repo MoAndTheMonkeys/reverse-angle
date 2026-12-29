@@ -34,12 +34,23 @@ isolated() {
   shift
   mkdir -p "$home"
   # A stuck check is stopped after 10 minutes and shows where it stood, instead of holding up the rest.
-  (cd "$home" && HOME="$home" CFFIXED_USER_HOME="$home" perl -e '
-    my $check = fork // die $!;
-    if (!$check) { exec @ARGV or die $! }
-    $SIG{ALRM} = sub { print "STUCK\n"; system "sample", $check, "1", "-mayDie"; kill 9, $check };
-    alarm 600;
-    1 while waitpid($check, 0) < 0;
+  # The sample is timed too: when it hung, nothing was stopped.
+  (cd "$home" && HOME="$home" CFFIXED_USER_HOME="$home" perl -MPOSIX=:sys_wait_h -e '
+    $| = 1;
+    sub launch { my $pid = fork // die $!; if (!$pid) { exec @_ or POSIX::_exit(127) } $pid }
+    sub ends {
+      my ($pid, $seconds) = @_;
+      for (1 .. $seconds * 10) { return 1 if waitpid($pid, WNOHANG) == $pid; select undef, undef, undef, 0.1 }
+      0
+    }
+    my $check = launch(@ARGV);
+    if (!ends($check, 600)) {
+      print "STUCK\n";
+      my $sample = launch("sample", $check, "1", "-mayDie");
+      ends($sample, 30) or kill 9, $sample;
+      kill 9, $check;
+      ends($check, 10) or exit 137;
+    }
     exit($? & 127 ? 128 + ($? & 127) : $? >> 8)' "$@")
 }
 check() {
@@ -77,7 +88,13 @@ start() {
   local label=$1
   shift
   while [ "$(jobs -rp | wc -l)" -ge "$width" ]; do sleep 0.2; done
-  "$@" >"$scratch/log/$label" 2>&1 &
+  # Each end is shown at once, so a run that is cut off still tells what it was waiting for.
+  (
+    begun=$SECONDS ended=0
+    "$@" >"$scratch/log/$label" 2>&1 || ended=$?
+    echo "ended $label $((SECONDS - begun)) s, exit $ended"
+    exit "$ended"
+  ) &
   jobs+=($!)
   labels+=("$label")
 }
