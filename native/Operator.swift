@@ -480,7 +480,7 @@ struct OperatorView:View {
             .navigationTitle("Operator")
             .toolbar {ToolbarItem(placement:.confirmationAction){Button("Done",action:close)}}
         }
-        .tint(gold)
+        .tint(coral)
         .onAppear {preparePairing()}
         .task(id:run.source){length=await StorageBudget.length(of:run.streaming ? nil:run.movieURL)}
         .fileImporter(isPresented:$picking,allowedContentTypes:[.movie,.mpeg4Movie,.quickTimeMovie]) { result in

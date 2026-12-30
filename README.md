@@ -50,6 +50,6 @@ https://github.com/user-attachments/assets/84acb95c-9262-43a4-b38a-88aed5cba456
 
 Music in the video: ["Happy Beats & Business Moves Vol. 1"](https://ende.app/en/song/12866-happy-beats-business-moves-vol-1) by Sascha Ende, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), shortened.
 
-Made by Mo And The Monkeys. [Security and privacy](SECURITY.md)
+Made by MO and The Monkeys. [Security and privacy](SECURITY.md)
 
 Copyright (c) 2026 Mo Hilaly. [AGPL-3.0](LICENSE): use it, change it, share it. Share a changed version, and you publish your changes under the same licence.

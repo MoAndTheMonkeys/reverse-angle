@@ -226,8 +226,8 @@ struct SceneCard:View,Equatable {
                 }
             }
             .padding(10).frame(width:244,alignment:.leading)
-            .background(chosen ? gold.opacity(0.16):Color.white.opacity(current ? 0.12:0.04),in:RoundedRectangle(cornerRadius:12))
-            .overlay(RoundedRectangle(cornerRadius:12).strokeBorder(current ? gold:chosen ? gold.opacity(0.5):.clear,lineWidth:current ? 2:1))
+            .background(chosen ? coral.opacity(0.16):Color.white.opacity(current ? 0.12:0.04),in:RoundedRectangle(cornerRadius:12))
+            .overlay(RoundedRectangle(cornerRadius:12).strokeBorder(current ? coral:chosen ? coral.opacity(0.5):.clear,lineWidth:current ? 2:1))
             .contentShape(RoundedRectangle(cornerRadius:12))
         }.buttonStyle(.plain).help("Click to go to this scene. Shift-click another scene to choose every scene between them.")
         .accessibilityAddTraits(current ? .isSelected:[]).accessibilityValue(chosen ? "Chosen":"").accessibilityAction(named:"Choose scenes up to this one",extend)
@@ -344,7 +344,7 @@ struct ScenePanel:View,Equatable {
             Spacer()
             Button("Merge \(chosen.count) scenes"){naming=nil;studio.rearrange("Merge \(chosen.count) scenes",scenes.merged(first,through:last))}.buttonStyle(LeadButton())
             Button("Clear choice"){desk.unchoose()}
-        }.padding(12).background(gold.opacity(0.1),in:RoundedRectangle(cornerRadius:10))
+        }.padding(12).background(coral.opacity(0.1),in:RoundedRectangle(cornerRadius:10))
     }
     func title(_ i:Int)->String {desk.scenes[i].name ?? "Scene \(i+1)"}
     func strip(_ table:SceneTable,_ shots:ShotList)->some View {
@@ -372,7 +372,7 @@ struct ScenePanel:View,Equatable {
                         Button {go(start)} label:{
                             VStack(alignment:.leading,spacing:4) {
                                 SceneStill(desk:desk,time:shots.still(start)).frame(width:112,height:63).clipShape(RoundedRectangle(cornerRadius:5))
-                                    .overlay(RoundedRectangle(cornerRadius:5).strokeBorder(start==shot ? gold:.clear,lineWidth:2))
+                                    .overlay(RoundedRectangle(cornerRadius:5).strokeBorder(start==shot ? coral:.clear,lineWidth:2))
                                 Text(clock.code(at:start)).font(.caption).monospacedDigit().foregroundStyle(.secondary)
                             }
                         }.buttonStyle(.plain)

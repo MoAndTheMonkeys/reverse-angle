@@ -27,6 +27,7 @@ Reverse Angle was built in December 2026. This page keeps what each step changed
 | 29 December | The film in the studio always moves on after a jump. Before, it could stay on one frame. |
 | 29 December | The app has a new logo, a sharp camera with an eye. |
 | 29 December | Version 0.2.0 holds everything above. |
+| 30 December | The logo opens the studio, the guest's page and the developer's page, and stands at the top of every review. Buttons and choices take its colour. Gold is left for what was measured. |
 
 ## Left out on purpose
 

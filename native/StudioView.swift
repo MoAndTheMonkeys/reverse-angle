@@ -67,6 +67,7 @@ struct StudioView:View {
     @State var naming:String?
     @State var noting=false
     @State var shortcuts=false
+    @State private var homeward=0
     @FocusState var noteFocus:Bool
     init(studio:Studio,pairing:@autoclosure @escaping @MainActor ()->PairingDesk=PairingDesk(.studio),explore:(()->Void)?=nil,leave:(()->Void)?=nil) {
         self.studio=studio;self.explore=explore;self.leave=leave
@@ -85,8 +86,10 @@ struct StudioView:View {
                         let room=StageRoom(geo.size,aspect:studio.aspect,listing:listing)
                         VStack(spacing:0) {
                             if studio.master != nil {stage(room).padding(.horizontal,24).padding(.top,20).padding(.bottom,14)}
-                            ScrollView {
-                                VStack(alignment:.leading,spacing:18) {panels(room)}.padding(.horizontal,24).padding(.top,studio.master==nil ? 24:4).padding(.bottom,24)
+                            ScrollViewReader {page in
+                                ScrollView {
+                                    VStack(alignment:.leading,spacing:18) {panels(room)}.padding(.horizontal,24).padding(.top,studio.master==nil ? 24:4).padding(.bottom,24).id(Self.top)
+                                }.onChange(of:homeward){withAnimation {page.scrollTo(Self.top,anchor:.top)}}
                             }
                         }
                     }
@@ -116,6 +119,13 @@ struct StudioView:View {
         }
     }
     static let keys=[(keys:["⌘ =","⌘ -","⌘ 0"],meaning:"Look closer at the timeline, show more, show the whole film"),(keys:["⌘ Z","⇧ ⌘ Z"],meaning:"Undo a scene edit or a deleted note, redo a scene edit"),(keys:["⇧ ⌘ R"],meaning:"Save the report"),(keys:["⌃ ⌘ S"],meaning:"Hide or show the sidebar")]
+    static let top="top"
+    // The logo closes what stands open over the results and returns to the top of them. Words in a note are kept.
+    func home() {
+        noting=false
+        withdrawing=false
+        homeward+=1
+    }
     var listing:Bool {studio.summary != nil && studio.role != .colorist}
     @ViewBuilder func panels(_ room:StageRoom)->some View {
         if studio.master==nil {heading;if !studio.sessions.isEmpty {filmless}}
@@ -136,7 +146,7 @@ struct StudioView:View {
     var sidebar:some View {
         ScrollView {
             VStack(alignment:.leading,spacing:16) {
-                Text("STUDIO REVIEW").labelStyle()
+                Brand(place:"STUDIO REVIEW",home:home)
                 ReportButton(studio:studio)
                 if leave != nil {tour;Divider()}
                 else if steps.next != nil {StepList(steps:steps,act:take)}
@@ -223,6 +233,7 @@ struct StudioView:View {
             HStack(spacing:12) {
                 Button{wide.toggle()} label:{Image(systemName:"sidebar.left")}.buttonStyle(.borderless).foregroundStyle(.secondary).keyboardShortcut("s",modifiers:[.command,.control])
                     .accessibilityLabel(wide ? "Show the sidebar":"Hide the sidebar").help((wide ? "Show":"Hide")+" the sidebar (⌃⌘S)")
+                if wide {Button(action:home) {Mark(size:40)}.buttonStyle(.plain).accessibilityLabel("Reverse Angle, back to the start").help("Back to the start")}
                 Text(studio.masterName.isEmpty ? "Audience review" : studio.masterName).font(.system(size:26,weight:.medium,design:.serif)).lineLimit(1).truncationMode(.middle)
             }
             BasisLine(studio:studio)
@@ -254,7 +265,7 @@ struct StudioView:View {
             PlayButton(playing:deck.playing){_=deck.perform(.play)}
             Slider(value:Binding(get:{min(studio.time,max(0.01,studio.duration))},set:{studio.seek($0)}),in:0...max(0.01,studio.duration)).accessibilityLabel("Film time")
             Text(studio.clock.code(at:studio.time)).monospacedDigit()
-            if let speed=deck.speed {Text(speed).font(.caption.bold()).foregroundStyle(gold).fixedSize()}
+            if let speed=deck.speed {Text(speed).font(.caption.bold()).foregroundStyle(coral).fixedSize()}
             Button{_=act(.mark)} label:{Image(systemName:"square.and.pencil")}.accessibilityLabel("Write a note here").help("Write a note here (M)")
             Button{shortcuts=true} label:{Image(systemName:"keyboard")}.accessibilityLabel("Keyboard shortcuts").help("Keyboard shortcuts (?)")
             Toggle("Clean view",isOn:$studio.clean).toggleStyle(.switch).fixedSize()
@@ -263,7 +274,7 @@ struct StudioView:View {
     var quickNote:some View {
         VStack(alignment:.leading,spacing:8) {
             HStack(spacing:10) {
-                Text(studio.clock.span(studio.draftTime ?? studio.time,studio.draftEnd)).monospacedDigit().foregroundStyle(gold)
+                Text(studio.clock.span(studio.draftTime ?? studio.time,studio.draftEnd)).monospacedDigit().foregroundStyle(coral)
                 DraftSpan(studio:studio)
                 Spacer(minLength:0)
                 Picker("Verdict",selection:$studio.verdict){ForEach(Verdict.allCases,id:\.self){Text($0.rawValue)}}.labelsHidden().frame(width:100)
@@ -273,7 +284,7 @@ struct StudioView:View {
                 TextField("Write a note, then press Return",text:$studio.draft).textFieldStyle(.roundedBorder).focused($noteFocus).onSubmit(keepNote).onAppear{noteFocus=true;typeOn()}
                 Button("Add note",action:keepNote).buttonStyle(LeadButton()).disabled(studio.draft.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
             }
-        }.padding(12).background(gold.opacity(0.1),in:RoundedRectangle(cornerRadius:10))
+        }.padding(12).background(coral.opacity(0.1),in:RoundedRectangle(cornerRadius:10))
     }
     // A field takes focus with all its text selected, so the first key would replace words already there.
     private func typeOn() {

@@ -70,14 +70,17 @@ struct PageView:NSViewRepresentable {
 
 struct SideBar:View {
     @Binding var side:Side
+    var home:(()->Void)?=nil
     let action:(title:String,run:()->Void)?
     var body:some View {
-        ZStack {
+        HStack {
+            HStack {
+                if let home {ViewThatFits(in:.horizontal) {Brand(home:home);Button(action:home) {Mark(size:40)}.buttonStyle(.plain).accessibilityLabel("Reverse Angle, back to the start")}}
+            }.frame(maxWidth:.infinity,alignment:.leading)
             Picker("Point of view",selection:$side){ForEach(Side.allCases){Text($0.rawValue).tag($0)}}.pickerStyle(.segmented).labelsHidden().frame(width:280)
             HStack {
-                Spacer()
                 if let action {Button(action.title,action:action.run).buttonStyle(.bordered)}
-            }
+            }.frame(maxWidth:.infinity,alignment:.trailing)
         }.padding(.horizontal,24).padding(.vertical,10)
     }
 }
@@ -96,7 +99,7 @@ struct DeveloperView:View {
         if let page=desk.page {PageView(page:page).id(page).ignoresSafeArea(edges:.bottom)}
         else {
             VStack(spacing:18) {
-                if desk.problem.isEmpty {ProgressView().controlSize(.large);Text("Reading where the eyes went").font(.title3)}
+                if desk.problem.isEmpty {Waiting(words:"Reading where the eyes went")}
                 else {Text(desk.problem).font(.title3).foregroundStyle(gold).multilineTextAlignment(.center)}
             }.frame(maxWidth:520,maxHeight:.infinity).frame(maxWidth:.infinity).padding(34)
         }
@@ -104,12 +107,16 @@ struct DeveloperView:View {
     private var start:some View {
         ScrollView {
             VStack(alignment:.leading,spacing:22) {
+                HStack(spacing:20) {
+                    Mark(size:112,life:.opening)
+                    Text("Reverse Angle").font(.system(size:46,weight:.medium,design:.serif)).accessibilityAddTraits(.isHeader)
+                }
                 VStack(alignment:.leading,spacing:4) {
                     Text("FILM").labelStyle().padding(.bottom,8)
                     ForEach(films) {film in
                         Button {run.pick(film.url)} label:{
                             HStack(spacing:14) {
-                                Image(systemName:run.chosen(film) ? "checkmark.circle.fill":"circle").foregroundStyle(run.chosen(film) ? gold:.secondary)
+                                Image(systemName:run.chosen(film) ? "checkmark.circle.fill":"circle").foregroundStyle(run.chosen(film) ? coral:.secondary)
                                 Text(film.name).font(.headline)
                                 Spacer()
                                 Text(film.scored ? "Answers known":"").font(.callout).foregroundStyle(.secondary)
@@ -147,6 +154,7 @@ struct DeveloperView:View {
                         }
                     }
                 }.panel()
+                MakerLine()
             }.frame(maxWidth:760).padding(34).frame(maxWidth:.infinity)
         }.onAppear{films=run.films()}
     }

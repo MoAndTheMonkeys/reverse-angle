@@ -80,6 +80,7 @@ None of them turns on a camera or a recording: the viewer still makes each choic
 | Question | Source owner |
 |---|---|
 | How does the app start and switch roles? | [Launch](native/Launch.swift), [App](native/App.swift), [Operator](native/Operator.swift) |
+| Where is the logo drawn, and which colour means what? | [Logo](native/Logo.swift). It repeats the outlines of [Icon.svg](native/Icon.svg), and `verify.py` checks that they match. Coral marks what to press and what is chosen; gold marks what was measured and what needs care. |
 | What is recorded and when? | [Camera](native/Camera.swift), [the head, the screen and the lights](native/HeadFrame.swift), [MediaRecorder](native/MediaRecorder.swift), [FrameRoom](native/FrameRoom.swift) |
 | How is the head placed, and what sounds? | [Placement](native/Placement.swift), [its screen](native/PlacementView.swift), [Chime](native/Chime.swift) |
 | How is a run with known answers scored and shown? | [EyeTest](native/EyeTest.swift) scores it and writes the page, [reveal.html](native/reveal.html) holds the verdict rules and the screen, [RevealView](native/RevealView.swift) opens it in the app. [test_film.py](tools/test_film.py) makes the films, their sounds and their keys. |

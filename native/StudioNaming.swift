@@ -62,7 +62,7 @@ extension StudioView {
     func nameButton(_ code:String,_ title:String?=nil)->some View {
         Button {naming=code} label:{
             if let title {Label(title,systemImage:"pencil")} else {Image(systemName:"pencil")}
-        }.buttonStyle(.borderless).foregroundStyle(gold).accessibilityLabel("Name \(studio.label(code))").help("Name \(studio.label(code))")
+        }.buttonStyle(.borderless).foregroundStyle(coral).accessibilityLabel("Name \(studio.label(code))").help("Name \(studio.label(code))")
             .popover(isPresented:Binding(get:{naming==code},set:{if !$0,naming==code {naming=nil}})) {
                 NameCard(studio:studio,code:code,hint:grantStudy){naming=nil}
             }

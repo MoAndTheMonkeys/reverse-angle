@@ -26,6 +26,7 @@ targetTemplates:
       - path: Art.xcassets
       - path: FrameRoom.swift
       - path: App.swift
+      - path: Logo.swift
       - path: Launch.swift
       - path: Model.swift
       - path: Review.swift

@@ -477,7 +477,7 @@ import AVFoundation
 
     @MainActor static func button(_ studio:Studio) async throws {
         let desk=ReportDesk(),size=CGSize(width:234,height:90)
-        let host=NSHostingView(rootView:ReportButton(studio:studio,desk:desk).frame(width:size.width,height:size.height).background(paper).foregroundStyle(.white).tint(gold).environment(\.colorScheme,.dark))
+        let host=NSHostingView(rootView:ReportButton(studio:studio,desk:desk).frame(width:size.width,height:size.height).background(paper).foregroundStyle(.white).tint(coral).environment(\.colorScheme,.dark))
         let window=NSWindow(contentRect:NSRect(origin:.zero,size:size),styleMask:.borderless,backing:.buffered,defer:false)
         window.appearance=NSAppearance(named:.darkAqua)
         window.contentView=host

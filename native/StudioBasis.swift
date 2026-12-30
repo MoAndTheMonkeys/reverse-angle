@@ -12,7 +12,7 @@ struct BasisLine:View {
         if let basis=studio.basis {
             HStack(spacing:10) {
                 Text(basis.sentence).foregroundStyle(.secondary)
-                Button("Who is counted"){shown.toggle()}.buttonStyle(.borderless).foregroundStyle(gold)
+                Button("Who is counted"){shown.toggle()}.buttonStyle(.borderless).foregroundStyle(coral)
                     .popover(isPresented:$shown,arrowEdge:.bottom){ScrollView{BasisPanel(studio:studio,basis:basis)}.frame(width:460).frame(maxHeight:560).background(paper)}
             }
             if basis.count(.unaligned)>0 {Text("\(basis.count(.unaligned)) not aligned to this film. Match the cut below.").foregroundStyle(gold)}

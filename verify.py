@@ -36,6 +36,13 @@ if listed != apps:
 for key in ("NSCameraUsageDescription", "NSMicrophoneUsageDescription", "NSFaceIDUsageDescription", "CURRENT_PROJECT_VERSION: 14"):
     if key not in spec:
         raise SystemExit(f"native/project.yml lacks {key}")
+logo = (native / "Logo.swift").read_text(encoding="utf8")
+for name in ("Icon.svg", "IconSmall.svg"):
+    drawing = (native / name).read_text(encoding="utf8")
+    outline = re.search(r' d="([^"]*)"', drawing)[1]
+    x, y, radius = re.search(r'<circle cx="(\d+)" cy="(\d+)" r="(\d+)"', drawing).groups()
+    if f'"{outline}",eye:CGPoint(x:{x},y:{y}),radius:{radius})' not in logo:
+        raise SystemExit(f"native/Logo.swift draws another logo than native/{name}")
 for harness in native.glob("*Checks.swift"):
     if not re.search(r"@main\s+(?:enum|struct)\s+\w+", harness.read_text(encoding="utf8")):
         raise SystemExit(f"{harness.name} needs a standalone entry point")
