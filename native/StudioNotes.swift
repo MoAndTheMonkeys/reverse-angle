@@ -107,7 +107,7 @@ struct NotesPanel:View {
         HStack(alignment:.firstTextBaseline,spacing:12) {
             if let edit=studio.edits[n.id] {
                 VStack(alignment:.leading,spacing:4) {
-                    Text(clock.span(edit.master,edit.end)).foregroundStyle(gold)
+                    Text(clock.span(edit.master,edit.end)).foregroundStyle(coral)
                     HStack {
                         Button("Start here"){studio.edits[n.id]?.start(at:studio.time)}.help("Start at the playhead, "+clock.code(at:studio.time))
                         Button("End here"){studio.edits[n.id]?.finish(at:studio.time)}.disabled(studio.time<=edit.master).help("End at the playhead, "+clock.code(at:studio.time))

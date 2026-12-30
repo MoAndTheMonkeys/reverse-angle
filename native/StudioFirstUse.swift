@@ -8,7 +8,7 @@ struct LeadButton:ButtonStyle {
     func makeBody(configuration:Configuration)->some View {
         let large=size == .large
         configuration.label.fontWeight(.semibold).foregroundStyle(.black).padding(.horizontal,large ? 18:14).padding(.vertical,large ? 6:7)
-            .background(gold.opacity(!enabled ? 0.35 : configuration.isPressed ? 0.75 : 1),in:RoundedRectangle(cornerRadius:large ? 24:8))
+            .background(coral.opacity(!enabled ? 0.35 : configuration.isPressed ? 0.75 : 1),in:RoundedRectangle(cornerRadius:large ? 24:8))
             .contentShape(Rectangle())
     }
 }
@@ -64,14 +64,24 @@ struct LockedStudio:View {
     let explore:()->Void
     let cancel:()->Void
     var body:some View {
-        VStack(spacing:26) {
-            VStack(spacing:14) {
-                Image(systemName:"lock.fill").font(.largeTitle).foregroundStyle(gold).accessibilityHidden(true)
-                Text("Studio review").font(.system(size:36,design:.serif))
+        GeometryReader {geo in
+            ScrollView {
+                page(geo.size.height<760 ? 144:184).frame(maxWidth:460).padding(28).frame(maxWidth:.infinity,minHeight:geo.size.height)
+            }
+        }.background(paper)
+    }
+    private func page(_ size:Double)->some View {
+        VStack(spacing:22) {
+            Spacer(minLength:0)
+            VStack(spacing:12) {
+                // The logo itself shows the wait while the sample is made, so the screen never carries it twice.
+                Mark(size:size,life:progress==nil ? .opening:.waiting)
+                Text("Reverse Angle").font(.system(size:52,weight:.medium,design:.serif)).accessibilityAddTraits(.isHeader)
+                Text("STUDIO REVIEW").labelStyle()
                 Text("See how a test audience behaved against your own film, then take notes back to the edit.")
                     .foregroundStyle(.secondary).multilineTextAlignment(.center).fixedSize(horizontal:false,vertical:true)
                 if !refusal.isEmpty {Text(refusal).foregroundStyle(gold).multilineTextAlignment(.center)}
-                Button("Unlock studio",action:unlock).buttonStyle(LeadButton()).keyboardShortcut(.defaultAction)
+                Button(action:unlock) {Label("Unlock studio",systemImage:"lock.fill")}.buttonStyle(LeadButton()).keyboardShortcut(.defaultAction)
             }
             VStack(spacing:12) {
                 Text("NEW HERE?").labelStyle()
@@ -85,7 +95,9 @@ struct LockedStudio:View {
                 }
                 if let problem {Text(problem).font(.callout).foregroundStyle(gold).multilineTextAlignment(.center)}
             }.frame(maxWidth:.infinity).panel()
-        }.frame(maxWidth:460).padding(34).frame(maxWidth:.infinity,maxHeight:.infinity).background(paper)
+            Spacer(minLength:0)
+            MakerLine()
+        }
     }
 }
 
@@ -179,7 +191,7 @@ struct StepList:View {
                 let done=steps.done(step),next=steps.next==step
                 HStack(alignment:.top,spacing:11) {
                     Image(systemName:done ? "checkmark.circle.fill":"\(step.rawValue).circle"+(next ? ".fill":""))
-                        .font(.title2).foregroundStyle(done ? mint : next ? gold : .secondary)
+                        .font(.title2).foregroundStyle(done ? mint : next ? coral : .secondary)
                         .accessibilityLabel(done ? "Done":next ? "Next step":"Later")
                     VStack(alignment:.leading,spacing:6) {
                         Text(steps.title(step)).font(.headline)
@@ -225,7 +237,7 @@ extension StudioView {
     }
     var filmless:some View {
         HStack(spacing:16) {
-            Image(systemName:"film").font(.title).foregroundStyle(gold).accessibilityHidden(true)
+            Image(systemName:"film").font(.title).foregroundStyle(coral).accessibilityHidden(true)
             VStack(alignment:.leading,spacing:4) {
                 Text("Open the film to see these results against the picture").font(.headline)
                 Text("Notes need the film too. It is never copied or uploaded.").font(.callout).foregroundStyle(.secondary)

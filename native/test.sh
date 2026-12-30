@@ -12,7 +12,7 @@ rustc -O --test analysis.rs -o lib/test-analysis
 lib/test-analysis
 rustc -O --crate-type staticlib --target aarch64-apple-darwin analysis.rs -o lib/macosx/libanalysis.a
 
-views=(App.swift ReviewView.swift Operator.swift Studio.swift StudioView.swift StudioTimeline.swift StudioCompare.swift StudioOversight.swift StudioNotes.swift StudioScenes.swift MarkerExportView.swift PairingView.swift ObservationView.swift TransportView.swift PlacementView.swift RevealView.swift StudioFirstUse.swift StudioNaming.swift StudioBasis.swift StudioReport.swift StudioImports.swift)
+views=(App.swift Logo.swift ReviewView.swift Operator.swift Studio.swift StudioView.swift StudioTimeline.swift StudioCompare.swift StudioOversight.swift StudioNotes.swift StudioScenes.swift MarkerExportView.swift PairingView.swift ObservationView.swift TransportView.swift PlacementView.swift RevealView.swift StudioFirstUse.swift StudioNaming.swift StudioBasis.swift StudioReport.swift StudioImports.swift)
 sources=()
 for file in *.swift; do
   case "$file" in Icon.swift|Launch.swift|*Checks.swift) continue ;; esac

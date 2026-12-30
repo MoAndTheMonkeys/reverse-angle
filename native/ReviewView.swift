@@ -105,12 +105,13 @@ struct ReportView:View {
         } message:{Text($0.note)}
     }
 
+    private func leave() {run.edited();run.save();if !run.notesDirty {run.home()}}
     private var header:some View {
         VStack(alignment:.leading,spacing:8) {
             HStack {
-                Label("PRIVATE REVIEW",systemImage:"film").labelStyle()
+                Brand(place:"PRIVATE REVIEW",home:leave)
                 Spacer()
-                Button("Close") {run.edited();run.save();if !run.notesDirty {run.home()}}.buttonStyle(.bordered)
+                Button("Close",action:leave).buttonStyle(.bordered)
             }
             Text(report.title).font(.system(size:32,weight:.medium,design:.serif)).lineLimit(2)
             ViewThatFits(in:.horizontal) {
@@ -152,11 +153,11 @@ struct ReportView:View {
                 if film {
                     PlayButton(playing:deck.playing){_=act(.play)}
                 }
-                Text(reviewTime(run.elapsed)).font(.system(.body,design:.monospaced)).foregroundStyle(gold)
+                Text(reviewTime(run.elapsed)).font(.system(.body,design:.monospaced)).foregroundStyle(coral)
                 if run.showGaze,let side=report.side(at:run.elapsed) {
                     Label(side.rawValue,systemImage:"eye").font(.callout.weight(.semibold)).accessibilityLabel("Eye position: "+side.rawValue)
                 }
-                if let speed=deck.speed {Text(speed).font(.caption.bold()).foregroundStyle(gold)}
+                if let speed=deck.speed {Text(speed).font(.caption.bold()).foregroundStyle(coral)}
                 Spacer()
                 if film && report.placed {
                     Toggle("Eye tracking",isOn:$run.showGaze).toggleStyle(.switch).fixedSize()
@@ -202,14 +203,14 @@ struct ReportView:View {
                     let active=m.time==selected
                     Button {select(m)} label:{
                         HStack(spacing:10) {
-                            Text(Movement(rawValue:m.signal)==nil ? reviewTime(m.time):stamp(m.time)).font(.system(.callout,design:.monospaced)).foregroundStyle(active ? gold:.secondary)
+                            Text(Movement(rawValue:m.signal)==nil ? reviewTime(m.time):stamp(m.time)).font(.system(.callout,design:.monospaced)).foregroundStyle(active ? coral:.secondary)
                             Text(m.signal).font(.callout.weight(.medium))
                             Spacer(minLength:0)
                             if !m.note.isEmpty {Image(systemName:"note.text").foregroundStyle(mint)}
                         }
                         .padding(.horizontal,12).frame(minHeight:44)
-                        .background(active ? gold.opacity(0.11):Color.white.opacity(0.04),in:RoundedRectangle(cornerRadius:9))
-                        .overlay(RoundedRectangle(cornerRadius:9).stroke(active ? gold.opacity(0.8):Color.clear))
+                        .background(active ? coral.opacity(0.11):Color.white.opacity(0.04),in:RoundedRectangle(cornerRadius:9))
+                        .overlay(RoundedRectangle(cornerRadius:9).stroke(active ? coral.opacity(0.8):Color.clear))
                         .contentShape(Rectangle())
                     }.buttonStyle(.plain).accessibilityAddTraits(active ? .isSelected:[])
                 }

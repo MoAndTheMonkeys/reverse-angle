@@ -110,7 +110,7 @@ struct CutChangeList:View {
                 if let cue=row.cue {
                     Button{watch(cue,Double(row.end)+4)} label:{line(row,live:cue<=time && time<=Double(row.end+1))}.buttonStyle(.plain).help("Play from 5 seconds before to 3 seconds after")
                         .overlay(alignment:.topTrailing) {
-                            if let note {Button{note(row)} label:{Image(systemName:"square.and.pencil")}.buttonStyle(.borderless).foregroundStyle(gold).accessibilityLabel("Write a note about this moment").help("Write a note that covers this moment")}
+                            if let note {Button{note(row)} label:{Image(systemName:"square.and.pencil")}.buttonStyle(.borderless).foregroundStyle(coral).accessibilityLabel("Write a note about this moment").help("Write a note that covers this moment")}
                         }
                 } else {line(row,live:false)}
             }
@@ -127,10 +127,10 @@ struct CutChangeList:View {
                 Group {
                     if row.cue==nil {Color.white.opacity(0.06).overlay{Image(systemName:"film").foregroundStyle(.secondary)}}
                     else {SceneStill(desk:desk,time:Double(row.start)+ReportDraft.settle)}
-                }.frame(width:96,height:54).clipShape(RoundedRectangle(cornerRadius:6)).overlay(RoundedRectangle(cornerRadius:6).strokeBorder(live ? gold:.clear,lineWidth:2))
+                }.frame(width:96,height:54).clipShape(RoundedRectangle(cornerRadius:6)).overlay(RoundedRectangle(cornerRadius:6).strokeBorder(live ? coral:.clear,lineWidth:2))
             }
-            Image(systemName:row.cue==nil ? "film":"play.fill").font(.caption2).foregroundStyle(row.cue==nil ? Color.secondary:gold).frame(width:12)
-            Text(row.cue==nil ? stamp(Double(row.start)):clock.code(at:Double(row.start))).monospacedDigit().foregroundStyle(live ? gold:.white).frame(width:86,alignment:.leading)
+            Image(systemName:row.cue==nil ? "film":"play.fill").font(.caption2).foregroundStyle(row.cue==nil ? Color.secondary:coral).frame(width:12)
+            Text(row.cue==nil ? stamp(Double(row.start)):clock.code(at:Double(row.start))).monospacedDigit().foregroundStyle(live ? coral:.white).frame(width:86,alignment:.leading)
             VStack(alignment:.leading,spacing:2) {
                 Text(row.title(first,other)).fontWeight(.semibold).foregroundStyle(row.verdict == .changed ? gold:.white)
                 ForEach(row.lines(first,other),id:\.self){Text($0).fixedSize(horizontal:false,vertical:true)}

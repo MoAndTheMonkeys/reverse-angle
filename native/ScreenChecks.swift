@@ -223,6 +223,11 @@ import Vision
         for (name,progress) in [("studio-locked",nil),("studio-locked-making",0.43)] as [(String,Double?)] {
             try shoot(LockedStudio(refusal:"",progress:progress,problem:nil,unlock:{},explore:{},cancel:{}),small,name,output)
         }
+        try shoot(LockedStudio(refusal:"",progress:nil,problem:nil,unlock:{},explore:{},cancel:{}),CGSize(width:960,height:660),"studio-locked-smallest",output)
+        for name in ["studio-locked","studio-locked-smallest"] {
+            let first=try words(name,output)
+            precondition(["Reverse Angle","Unlock studio","Explore a sample study","Made by MO and The Monkeys"].allSatisfy{want in first.contains{$0.contains(want)}},"the studio's first screen carries the name, both ways in and the maker: \(first)")
+        }
         let empty=Studio(file:scratch.appendingPathComponent("empty.json"))
         await empty.settled()
         for size in [small,wide] {try shoot(StudioView(studio:empty,explore:{}),size,"studio-empty-\(Int(size.width))",output)}
@@ -340,7 +345,7 @@ import Vision
     @MainActor static func follows(_ studio:Studio,_ output:URL) async throws {
         struct Host:View {
             @ObservedObject var studio:Studio
-            var body:some View {ScenePanel(studio:studio).equatable().background(paper).foregroundStyle(.white).tint(gold).environment(\.colorScheme,.dark)}
+            var body:some View {ScenePanel(studio:studio).equatable().background(paper).foregroundStyle(.white).tint(coral).environment(\.colorScheme,.dark)}
         }
         let host=NSHostingView(rootView:Host(studio:studio).frame(width:640,height:900)),window=NSWindow(contentRect:NSRect(x:0,y:0,width:640,height:900),styleMask:.borderless,backing:.buffered,defer:false)
         window.contentView=host
@@ -492,6 +497,9 @@ import Vision
         let sides=try words("developer-viewer-1050",output),tools=try words("developer-home-1050",output)
         precondition(["Viewer","Developer","Settle in"].allSatisfy{want in sides.contains{$0.contains(want)}},"both points of view are one tap apart: \(sides)")
         precondition(["Sample","RECORD ME","Begin","Open the guest","Unlock past runs"].allSatisfy{want in tools.contains{$0.contains(want)}},"past runs stay locked: \(tools)")
+        for width in [1050.0,600] {
+            try shoot(VStack(spacing:0) {SideBar(side:.constant(.developer),home:{},action:("New run",{}));Waiting(words:"Reading where the eyes went").frame(maxHeight:.infinity)},CGSize(width:width,height:500),"developer-reading-\(Int(width))",output)
+        }
         let offer=try words("guest-offer-1050",output)
         precondition(["Start now","Skip and finish","MEASURING","in 9 seconds"].allSatisfy{want in offer.contains{$0.contains(want)}},"the offer shows both answers and that recording continues: \(offer)")
         let light=try words("guest-closing-1050",output)
@@ -504,6 +512,7 @@ import Vision
         if !guest.contains(where:{$0.hasSuffix("Team")}) {wrong.append("the guest's screen has no worded way in for the team: \(guest)")}
         if !guest.contains(where:{$0.contains("24-second light test")}) {wrong.append("the first screen does not name the film: \(guest)")}
         if guest.contains(where:{$0.localizedCaseInsensitiveContains("open studio")}) {wrong.append("the guest's screen names the studio's door")}
+        for (name,seen) in [("the guest's first screen",guest),("the guest's last screen",bye),("the developer's first screen",tools)] where !seen.contains(where:{$0.contains("Reverse Angle")}) {wrong.append("\(name) does not name the app: \(seen)")}
         if try !lit("guest-home-1050",output) {wrong.append("the main button is dark when the window is not in front")}
         if bye.contains(where:{$0.contains("chunk") || $0.contains("verified")}) {wrong.append("the guest reads technical text: \(bye)")}
         if !bye.contains(where:{$0.contains("saved")}) {wrong.append("the guest is not told the session is saved: \(bye)")}
@@ -546,7 +555,7 @@ import Vision
         var bright=0
         for y in stride(from:bitmap.pixelsHigh/2,to:bitmap.pixelsHigh,by:4) {
             for x in stride(from:0,to:bitmap.pixelsWide,by:4) {
-                if let c=bitmap.colorAt(x:x,y:y),c.redComponent>0.9,c.greenComponent>0.6,c.greenComponent<0.9,c.blueComponent<0.6 {bright+=1}
+                if let c=bitmap.colorAt(x:x,y:y),c.redComponent>0.9,c.greenComponent>0.3,c.greenComponent<0.55,c.blueComponent<0.55 {bright+=1}
             }
         }
         return bright>400
@@ -561,7 +570,7 @@ import Vision
         try capture(host,name,output)
     }
     @MainActor static func mount<V:View>(_ view:V,_ size:CGSize)->NSView {
-        let host=NSHostingView(rootView:view.frame(width:size.width,height:size.height).background(paper).foregroundStyle(.white).tint(gold).environment(\.colorScheme,.dark))
+        let host=NSHostingView(rootView:view.frame(width:size.width,height:size.height).background(paper).foregroundStyle(.white).tint(coral).environment(\.colorScheme,.dark))
         let bounds=NSRect(origin:.zero,size:size)
         let window=NSWindow(contentRect:bounds,styleMask:.borderless,backing:.buffered,defer:false)
         window.appearance=NSAppearance(named:.darkAqua)

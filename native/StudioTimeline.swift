@@ -62,7 +62,7 @@ struct SceneBand:View,Equatable {
                 let to=i+1<scenes.count ? scenes[i+1].start:window.span,x=max(0,window.x(s.start,size.width)),end=min(size.width,window.x(to,size.width))
                 guard end>0,x<size.width,end>x else {continue}
                 let here=s.start==current
-                ctx.fill(Path(CGRect(x:x,y:0,width:max(0.5,end-x-1),height:size.height)),with:.color(here ? gold.opacity(0.3):.white.opacity(i%2==0 ? 0.12:0.07)))
+                ctx.fill(Path(CGRect(x:x,y:0,width:max(0.5,end-x-1),height:size.height)),with:.color(here ? coral.opacity(0.3):.white.opacity(i%2==0 ? 0.12:0.07)))
                 guard end-x>=34 else {continue}
                 var inside=ctx
                 inside.clip(to:Path(CGRect(x:x,y:0,width:end-x-4,height:size.height)))
@@ -292,7 +292,7 @@ struct SharedMomentsPanel:View {
             Text(count==1 ? "Viewers shared 1 moment":"Viewers shared \(count) moments").font(.system(size:tight ? 19:22,weight:.medium,design:.serif)).fixedSize(horizontal:false,vertical:true)
             if showing {
                 HStack(spacing:12) {
-                    Text("Moment \(reactions.reached(time)) of \(count)").monospacedDigit().foregroundStyle(gold)
+                    Text("Moment \(reactions.reached(time)) of \(count)").monospacedDigit().foregroundStyle(coral)
                     Button("Stop",action:stop)
                 }
             } else if let all,count>1 {
@@ -307,8 +307,8 @@ struct SharedMomentsPanel:View {
     private func words(_ m:SharedMoment,_ live:Bool)->some View {
         VStack(alignment:.leading,spacing:3) {
             HStack(alignment:.firstTextBaseline,spacing:8) {
-                Image(systemName:"play.fill").font(.caption2).foregroundStyle(gold)
-                Text(clock.code(at:Double(m.start))).monospacedDigit().foregroundStyle(live ? gold:.white).fixedSize()
+                Image(systemName:"play.fill").font(.caption2).foregroundStyle(coral)
+                Text(clock.code(at:Double(m.start))).monospacedDigit().foregroundStyle(live ? coral:.white).fixedSize()
                 if let scene=place(Double(m.start)) {Text(scene).foregroundStyle(.secondary).lineLimit(1)}
             }.padding(.trailing,note==nil ? 0:22)
             Text(m.counted).fixedSize(horizontal:false,vertical:true)
@@ -337,14 +337,14 @@ struct SharedMomentsPanel:View {
                         HStack(alignment:.top,spacing:12) {
                             if let desk {
                                 SceneStill(desk:desk,time:Double(m.start)+ReportDraft.settle).frame(width:96,height:54).clipShape(RoundedRectangle(cornerRadius:6))
-                                    .overlay(RoundedRectangle(cornerRadius:6).strokeBorder(live ? gold:.clear,lineWidth:2))
+                                    .overlay(RoundedRectangle(cornerRadius:6).strokeBorder(live ? coral:.clear,lineWidth:2))
                             }
                             words(m,live)
                             Spacer(minLength:0)
                         }.contentShape(Rectangle())
                     }.buttonStyle(.plain).help(hint(m))
                     .overlay(alignment:.topTrailing) {
-                        if let note {Button{note(m)} label:{Image(systemName:"square.and.pencil")}.buttonStyle(.borderless).foregroundStyle(gold).accessibilityLabel("Write a note about this moment").help("Write a note that covers this moment")}
+                        if let note {Button{note(m)} label:{Image(systemName:"square.and.pencil")}.buttonStyle(.borderless).foregroundStyle(coral).accessibilityLabel("Write a note about this moment").help("Write a note that covers this moment")}
                     }
                 }
                 ForEach([reactions.empty(.mouth),reactions.empty(.head)].compactMap{$0},id:\.self){Text($0)}

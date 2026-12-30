@@ -7,73 +7,13 @@ let mint=Color(red:0.42,green:0.88,blue:0.77)
 let alarm=Color(red:1,green:0.42,blue:0.36)
 let paper=Color(red:0.065,green:0.083,blue:0.094)
 
-/// The app's symbol, drawn from the shapes of IconSmall.svg so the test builds, which carry no asset catalog, show it too.
-struct Mark:View {
-    private static let night=Color(red:0x11/255,green:0x13/255,blue:0x1B/255),coral=Color(red:1,green:0x65/255,blue:0x69/255)
-    private static let yellow=Color(red:1,green:0xD0/255,blue:0x70/255)
-    private static let camera:[[(Double,Double)]]=[
-        [(166,110),(184,52),(328,52),(346,110)],[(64,102),(448,102),(448,318),(64,318)],
-        [(70,166),(28,182),(28,234),(70,250)],[(442,166),(484,182),(484,234),(442,250)]
-    ]
-    private static let lens:[(Double,Double)]=(0..<8).map {k in
-        let turn=Double.pi*(0.125+Double(k)*0.25)
-        return (256+82*cos(turn),210+82*sin(turn))
-    }
-    private static func shape(_ corners:[(Double,Double)],_ radius:Double)->Path {
-        let p=corners.map {CGPoint(x:$0.0,y:$0.1)}
-        return Path {path in
-            path.move(to:CGPoint(x:(p[0].x+p[p.count-1].x)/2,y:(p[0].y+p[p.count-1].y)/2))
-            for k in p.indices {path.addArc(tangent1End:p[k],tangent2End:p[(k+1)%p.count],radius:radius)}
-            path.closeSubpath()
-        }
-    }
-    private static func viewer(_ x:Double)->Path {
-        Path {p in
-            p.move(to:CGPoint(x:x-60,y:414));p.addArc(center:CGPoint(x:x,y:414),radius:60,startAngle:.degrees(180),endAngle:.degrees(0),clockwise:false)
-            p.addLine(to:CGPoint(x:x+60,y:434));p.addQuadCurve(to:CGPoint(x:x+46,y:448),control:CGPoint(x:x+60,y:448))
-            p.addLine(to:CGPoint(x:x-46,y:448));p.addQuadCurve(to:CGPoint(x:x-60,y:434),control:CGPoint(x:x-60,y:448));p.closeSubpath()
-        }
-    }
-    @Environment(\.accessibilityReduceMotion) private var calm
-    @State private var look=CGSize.zero
-    @State private var open=1.0
-    var body:some View {
-        GeometryReader {g in
-            let k=g.size.width/512
-            ZStack(alignment:.topLeading) {
-                Canvas {c,_ in
-                    c.scaleBy(x:k,y:k)
-                    c.fill(Path(roundedRect:CGRect(x:0,y:0,width:512,height:512),cornerRadius:112),with:.color(Self.night))
-                    for (corners,radius) in zip(Self.camera,[7.0,8,6,6]) {c.fill(Self.shape(corners,radius),with:.color(Self.coral))}
-                    for x in [124.0,256,388] {c.fill(Self.viewer(x),with:.color(Self.coral))}
-                    c.fill(Self.shape(Self.lens,5),with:.color(Self.night))
-                }
-                Circle().fill(Self.yellow).frame(width:74*k,height:74*k).scaleEffect(y:open)
-                    .position(x:(275+look.width)*k,y:(197+look.height)*k)
-            }
-        }
-        .task {await glance()}
-    }
-    /// The eye checks the three viewers below it, looks back up and blinks, once.
-    private func glance() async {
-        guard !calm else{return}
-        for (x,y,pause) in [(-38.0,20.0,0.44),(-19,30,0.64),(0,20,0.64),(0,0,0.72)] {
-            do {try await Task.sleep(for:.seconds(pause))} catch {return}
-            withAnimation(.timingCurve(0.3,0.9,0.3,1,duration:0.28)) {look=CGSize(width:x,height:y)}
-        }
-        for lid in [0.14,1] {
-            do {try await Task.sleep(for:.seconds(lid<1 ? 0.84:0.12))} catch {return}
-            withAnimation(.linear(duration:0.12)) {open=lid}
-        }
-    }
-}
 func rect(_ size:CGSize,_ aspect:Double)->CGRect {
     let w=min(size.width,size.height*aspect),h=w/aspect
     return CGRect(x:(size.width-w)/2,y:(size.height-h)/2,width:w,height:h)
 }
 extension View {
     func panel()->some View {padding(22).frame(maxWidth:.infinity,alignment:.leading).background(Color.white.opacity(0.05),in:RoundedRectangle(cornerRadius:18))}
-    func labelStyle()->some View {font(.caption.bold()).tracking(1.5).foregroundStyle(gold)}
+    func labelStyle()->some View {font(.caption.bold()).tracking(1.5).foregroundStyle(coral)}
     #if os(macOS)
     func primary()->some View {buttonStyle(LeadButton()).controlSize(.large)}
     #else
@@ -229,7 +169,7 @@ struct TestPrompt:View {
                 else {Button("Finish now"){run.finish()}}
             }.buttonStyle(.bordered).controlSize(.large)
         }.padding(24).frame(maxWidth:440,alignment:.leading)
-            .background(paper,in:RoundedRectangle(cornerRadius:18)).tint(gold).padding()
+            .background(paper,in:RoundedRectangle(cornerRadius:18)).tint(coral).padding()
     }
 }
 
@@ -353,18 +293,18 @@ struct RoomView:View {
             #endif
             if run.developer && (run.phase == .home || run.phase == .done) {
                 VStack(spacing:0) {
-                    SideBar(side:$side,action:side == .viewer ? nil:run.phase == .done ? ("New run",{run.home()}):revealing.shown != nil ? ("Back",{revealing.close()}):nil)
+                    SideBar(side:$side,home:side == .viewer || run.phase == .home && revealing.shown==nil ? nil:{if run.phase == .done {run.home()} else {revealing.close()}},action:side == .viewer ? nil:run.phase == .done ? ("New run",{run.home()}):revealing.shown != nil ? ("Back",{revealing.close()}):nil)
                     if side == .viewer || run.streaming {stage.frame(maxHeight:.infinity)}
                     else {DeveloperView(run:run,gate:gate,desk:revealing,begin:startOwn,watch:{side = .viewer}).disabled(starting)}
                 }
             } else {stage}
             if run.departing {
                 Color.black.opacity(0.65).ignoresSafeArea()
-                VStack(spacing:16){ProgressView();Text("Saving the session. The app closes when it is done.")}
+                Waiting(words:"Saving the session. The app closes when it is done.")
                     .padding(28).background(paper,in:RoundedRectangle(cornerRadius:18))
             }
         }
-        .tint(gold)
+        .tint(coral)
         .onAppear {
             run.verifyPlayback()
             if run.developer,let i=CommandLine.arguments.firstIndex(of:"--reveal"),i+1<CommandLine.arguments.count,let id=UUID(uuidString:CommandLine.arguments[i+1]) {
@@ -435,7 +375,7 @@ struct RoomView:View {
             setup.disabled(starting)
             #endif
         case .preparing:
-            VStack(spacing:24){ProgressView();Text(run.status);Button("Cancel"){run.home()}.buttonStyle(.bordered)}
+            VStack(spacing:24){Waiting(words:run.status);Button("Cancel"){run.home()}.buttonStyle(.bordered)}
         case .placing,.opening,.offer,.closing,.film: theatre
         case .review:
             if gate.open {ReportView(run:run).safeAreaInset(edge:.top,spacing:0){RecordStatus(run:run)}} else {sealedResults}
@@ -485,23 +425,38 @@ struct RoomView:View {
             starting=false
         }
     }
-    @ScaledMetric(relativeTo:.title) private var markSize=36.0
     var header:some View {
-        HStack(spacing:12) {
-            Mark().frame(width:markSize,height:markSize).accessibilityHidden(true)
-            Text("REVERSE ANGLE").labelStyle()
-            if !run.recovering.isEmpty || !run.sealing.isEmpty {
-                ProgressView().controlSize(.small)
-                Text(run.sealing.isEmpty ? "Recovering the last session":"Saving the last session. Keep the app open.").font(.callout).foregroundStyle(.secondary)
+        VStack(alignment:.leading,spacing:16) {
+            ViewThatFits(in:.horizontal) {
+                HStack(alignment:.top,spacing:20) {welcome;Spacer(minLength:0);doors}
+                VStack(alignment:.leading,spacing:16) {doors;welcome}
             }
-            Spacer()
+            if !run.recovering.isEmpty || !run.sealing.isEmpty {
+                HStack(spacing:12) {
+                    ProgressView().controlSize(.small)
+                    Text(run.sealing.isEmpty ? "Recovering the last session":"Saving the last session. Keep the app open.").font(.callout).foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+    private var welcome:some View {
+        HStack(spacing:20) {
+            Mark(size:128,life:.opening)
+            VStack(alignment:.leading,spacing:6) {
+                Text("Reverse Angle").font(.system(size:46,weight:.medium,design:.serif)).accessibilityAddTraits(.isHeader)
+                Text("Settle in.").font(.system(size:24,design:.serif)).foregroundStyle(.secondary)
+            }.fixedSize()
+        }
+    }
+    private var doors:some View {
+        HStack(spacing:12) {
             Label("Private viewing",systemImage:"lock.fill").font(.callout).foregroundStyle(.secondary)
             Button{operate()} label:{Label("Team",systemImage:"slider.horizontal.3").font(.callout).fixedSize()}
                 .buttonStyle(.borderless).foregroundStyle(.secondary).help("For the team running this screening. Locked.")
                 #if os(macOS)
                 .keyboardShortcut(",",modifiers:[.command,.shift])
                 #endif
-        }
+        }.fixedSize()
     }
     func choice(_ title:String,_ detail:String,_ value:Binding<Bool>,enabled:Bool=true)->some View {
         Toggle(isOn:value){
@@ -515,10 +470,8 @@ struct RoomView:View {
         ScrollView {
             VStack(alignment:.leading,spacing:22){
                 header
-                Divider()
-                Text("Settle in.").font(.system(size:46,weight:.medium,design:.serif))
                 Text("Choose what you’re comfortable sharing. Each choice starts off. You can stop at any time.").foregroundStyle(.secondary)
-                Label("Film: "+run.filmName,systemImage:"film").font(.headline).foregroundStyle(gold).accessibilityElement(children:.combine)
+                Label("Film: "+run.filmName,systemImage:"film").font(.headline).accessibilityElement(children:.combine)
                 VStack(alignment:.leading,spacing:18){
                     Text("YOUR CHOICES").labelStyle()
                     choice("Eye tracking and movement","The camera measures where your head is, where you look and how your face moves. After the film a 6-second check starts by itself. You can skip it. No pictures are kept unless you also choose video.",$run.consent,enabled:Sensor.available)
@@ -536,6 +489,7 @@ struct RoomView:View {
                     HStack(spacing:16){startButton;Spacer()}
                     VStack(alignment:.leading,spacing:12){startButton}
                 }
+                MakerLine()
             }.frame(maxWidth:760).padding(34).frame(maxWidth:.infinity)
         }
     }
@@ -629,7 +583,7 @@ struct RoomView:View {
     }
     var sealedResults:some View {
         VStack(spacing:18){
-            Image(systemName:"lock.fill").font(.largeTitle).foregroundStyle(gold).accessibilityHidden(true)
+            Mark(size:96).padding(.bottom,6)
             Text("Results are private.").font(.system(size:36,weight:.regular,design:.serif))
             Text("The operator unlocks this report.").foregroundStyle(.secondary)
             HStack(spacing:16){
@@ -646,6 +600,7 @@ struct DoneView:View {
     var body:some View {
         let end=run.farewell
         VStack(spacing:18){
+            Brand()
             Spacer()
             Text("Thank you.").font(.system(size:48,weight:.regular,design:.serif))
             Text(end.detail).font(.title3).foregroundStyle(run.stopped.isEmpty ? Color.secondary:gold)
